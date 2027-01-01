@@ -1,0 +1,17 @@
+{
+  "name": "Control de Horas",
+  "short_name": "Control de Horas",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050811",
+  "theme_color": "#050811",
+  "icons": [
+    {
+      "src": "./B935B195-68A9-45A1-8368-F6A88F607384.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
