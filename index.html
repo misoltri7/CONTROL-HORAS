@@ -1,0 +1,2554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Control de Horas</title>
+    <style>
+        /* ==========================================================================
+           Design Tokens & Reset (Modo oscuro permanente #050811 / #0b1020)
+           ========================================================================== */
+        :root {
+            --bg-app: #050811;
+            --bg-card: #0b1020;
+            --bg-elevated: #11182d;
+            --border: #1e293b;
+            --border-strong: #334155;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --accent-soft: rgba(99, 102, 241, 0.16);
+            --success: #10b981;
+            --success-soft: rgba(16, 185, 129, 0.16);
+            --warning: #f59e0b;
+            --warning-soft: rgba(245, 158, 11, 0.16);
+            --danger: #f43f5e;
+            --danger-soft: rgba(244, 63, 94, 0.16);
+            --sky: #38bdf8;
+            --sky-soft: rgba(56, 189, 248, 0.16);
+            --violet: #a78bfa;
+            --violet-soft: rgba(167, 139, 250, 0.16);
+            --radius-xl: 18px;
+            --radius-lg: 14px;
+            --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            max-width: 100vw;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            overflow-x: clip;
+            touch-action: manipulation;
+        }
+
+        button, input, select {
+            font-family: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            border: 1px solid transparent;
+            background: transparent;
+            color: inherit;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        svg {
+            pointer-events: none;
+            flex-shrink: 0;
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* ==========================================================================
+           Layout & Header
+           ========================================================================== */
+        .app-shell {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: rgba(5, 8, 17, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-inner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--accent);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.25);
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            border-color: var(--border-strong);
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-elevated);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-rest-soft {
+            background: var(--sky-soft);
+            border-color: rgba(56, 189, 248, 0.42);
+            color: #7dd3fc;
+        }
+
+        .btn-rest-soft:hover {
+            background: rgba(56, 189, 248, 0.26);
+        }
+
+        .btn-vacation-soft {
+            background: var(--violet-soft);
+            border-color: rgba(167, 139, 250, 0.45);
+            color: #ddd6fe;
+        }
+
+        .btn-vacation-soft:hover {
+            background: rgba(167, 139, 250, 0.28);
+        }
+
+        .btn-danger-soft {
+            background: var(--danger-soft);
+            border-color: rgba(244, 63, 94, 0.35);
+            color: #fda4af;
+        }
+
+        .btn-danger-soft:hover {
+            background: rgba(244, 63, 94, 0.28);
+        }
+
+        .main {
+            flex: 1;
+            padding: 22px 0 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 20px;
+        }
+
+        /* ==========================================================================
+           Summary Cards & Progress
+           ========================================================================== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        @media (max-width: 1180px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 0 12px;
+            }
+
+            .header-inner {
+                padding: 10px 0;
+                gap: 8px;
+            }
+
+            .brand-icon {
+                width: 34px;
+                height: 34px;
+                border-radius: 10px;
+            }
+
+            .brand-title {
+                font-size: 16px;
+            }
+
+            .header-actions .btn {
+                padding: 8px 10px;
+                font-size: 12px;
+                border-radius: 10px;
+            }
+
+            .main {
+                padding: 12px 0 28px;
+                gap: 12px;
+            }
+
+            .card {
+                padding: 13px;
+                border-radius: 15px;
+                min-width: 0;
+                max-width: 100%;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .stat-card {
+                padding: 11px 12px;
+                border-radius: 12px;
+            }
+
+            .stat-label {
+                font-size: 10px;
+            }
+
+            .stat-value {
+                margin-top: 5px;
+                font-size: 17px;
+            }
+
+            .stat-sub {
+                font-size: 10.5px;
+            }
+
+            .section-title {
+                font-size: 14.5px;
+            }
+
+            .section-sub {
+                font-size: 11px;
+            }
+
+            .chip-date {
+                padding: 5px 8px;
+                font-size: 11px;
+            }
+
+            .calendar-box {
+                padding: 8px;
+            }
+
+            .calendar-grid {
+                gap: 4px;
+            }
+
+            .cal-empty {
+                height: 42px;
+            }
+
+            .cal-day {
+                min-height: 44px;
+                border-radius: 9px;
+            }
+
+            .cal-day-num {
+                font-size: 12px;
+            }
+
+            .cal-day-hours {
+                font-size: 8.5px;
+                letter-spacing: -0.05em;
+            }
+
+            .stepper {
+                padding: 8px 10px;
+                gap: 8px;
+            }
+
+            .stepper-btn {
+                width: 38px;
+                height: 38px;
+                font-size: 19px;
+            }
+
+            .stepper-input-wrap {
+                flex: 1 1 auto;
+                min-width: 0;
+                gap: 3px;
+            }
+
+            .stepper-input {
+                width: 100%;
+                max-width: none;
+                min-width: 0;
+                flex: 1 1 auto;
+                text-align: center;
+                font-size: 23px;
+                padding: 0;
+                letter-spacing: -0.02em;
+            }
+
+            .stepper-unit {
+                font-size: 13px;
+                flex-shrink: 0;
+            }
+
+            .editor-actions .btn {
+                padding: 9px 10px;
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 9px 10px;
+                font-size: 12px;
+            }
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            margin-top: 8px;
+            font-size: 22px;
+            font-weight: 800;
+            font-family: var(--font-mono);
+            color: var(--text-main);
+        }
+
+        .stat-sub {
+            margin-top: 4px;
+            font-size: 11.5px;
+            color: var(--text-dim);
+            line-height: 1.35;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .stat-neto-line {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(30, 41, 59, 0.85);
+            font-size: 12px;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            color: #34d399;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .stat-value.accent { color: #a5b4fc; }
+        .stat-value.warn { color: #fbbf24; }
+        .stat-value.ok { color: #34d399; }
+
+        .progress-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .progress-pct {
+            font-family: var(--font-mono);
+            color: #a5b4fc;
+            background: var(--accent-soft);
+            padding: 2px 10px;
+            border-radius: 999px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 12px;
+            border-radius: 999px;
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            border-radius: 999px;
+            transition: width 220ms ease, background-color 220ms ease;
+        }
+
+        .progress-fill.done {
+            background: var(--success);
+        }
+
+        /* ==========================================================================
+           Workspace Grid (Left: Registro de día | Right: Historial)
+           ========================================================================== */
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        @media (max-width: 960px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .section-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .section-sub {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .quick-dates {
+            display: inline-flex;
+            gap: 6px;
+        }
+
+        .chip-date {
+            padding: 6px 10px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 700;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            color: var(--text-main);
+        }
+
+        .chip-date:hover {
+            border-color: var(--accent);
+            color: #c7d2fe;
+        }
+
+        .reg-month-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding: 6px 8px;
+            border-radius: 12px;
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+        }
+
+        .month-nav-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+        }
+
+        .month-nav-btn:hover {
+            background: var(--bg-elevated);
+            color: var(--text-main);
+        }
+
+        .reg-month-selects {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            justify-content: center;
+        }
+
+        .reg-select {
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .reg-select:focus {
+            border-color: var(--accent);
+        }
+
+        /* Calendar Grid */
+        .calendar-box {
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 12px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 6px;
+            text-align: center;
+            user-select: none;
+        }
+
+        .cal-dow {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-muted);
+            padding-bottom: 4px;
+        }
+
+        .cal-dow.weekend {
+            color: var(--text-dim);
+        }
+
+        .cal-empty {
+            height: 52px;
+        }
+
+        .cal-day {
+            min-height: 54px;
+            min-width: 0;
+            overflow: hidden;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: 4px 1px;
+            transition: border-color 120ms ease, background-color 120ms ease;
+        }
+
+        .cal-day:hover {
+            border-color: var(--accent);
+            background: var(--bg-elevated);
+        }
+
+        .cal-day.weekend {
+            background: rgba(11, 16, 32, 0.45);
+            border-color: rgba(30, 41, 59, 0.55);
+            color: var(--text-dim);
+        }
+
+        .cal-day.rest-day {
+            background: var(--sky-soft);
+            border-color: rgba(56, 189, 248, 0.5);
+            color: #bae6fd;
+        }
+
+        .cal-day.vacation-day {
+            background: var(--violet-soft);
+            border-color: rgba(167, 139, 250, 0.55);
+            color: #ede9fe;
+        }
+
+        .cal-day.holiday {
+            background: var(--danger-soft);
+            border-color: rgba(244, 63, 94, 0.55);
+            color: #fda4af;
+        }
+
+        .cal-day.today:not(.selected) {
+            outline: 1px solid rgba(245, 158, 11, 0.75);
+        }
+
+        .cal-day.selected {
+            background: var(--accent-soft);
+            border-color: #818cf8;
+            color: #ffffff;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3);
+        }
+
+        .cal-day-num {
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .cal-day-hours {
+            font-size: 9.5px;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            color: #34d399;
+            line-height: 1.1;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            letter-spacing: -0.04em;
+        }
+
+        .cal-day.rest-day .cal-day-hours {
+            color: #7dd3fc;
+        }
+
+        .cal-day.vacation-day .cal-day-hours {
+            color: #ddd6fe;
+        }
+
+        .cal-day.holiday .cal-day-hours {
+            color: #fda4af;
+        }
+
+        /* Day Editor Panel (#editor-dia-panel) */
+        .day-editor {
+            display: none;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .day-editor.is-open {
+            display: block;
+        }
+
+        .editor-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+            min-width: 0;
+        }
+
+        .editor-date-label {
+            font-size: 14px;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+
+        .editor-status {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .editor-status.saved {
+            background: var(--success-soft);
+            border-color: rgba(16, 185, 129, 0.35);
+            color: #6ee7b7;
+        }
+
+        .editor-status.rest {
+            background: var(--sky-soft);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #7dd3fc;
+        }
+
+        .editor-status.vacation {
+            background: var(--violet-soft);
+            border-color: rgba(167, 139, 250, 0.5);
+            color: #ddd6fe;
+        }
+
+        .editor-status.holiday {
+            background: var(--danger-soft);
+            border-color: rgba(244, 63, 94, 0.45);
+            color: #fda4af;
+        }
+
+        .stepper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px;
+            border-radius: 14px;
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            min-width: 0;
+        }
+
+        .stepper-btn {
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+            border-radius: 11px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            color: var(--text-main);
+            font-size: 22px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stepper-btn:hover {
+            background: var(--bg-elevated);
+            border-color: var(--accent);
+        }
+
+        .stepper-input-wrap {
+            display: inline-flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 4px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .stepper-input {
+            width: 100%;
+            max-width: 160px;
+            min-width: 0;
+            flex: 1 1 auto;
+            text-align: center;
+            padding: 0;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 28px;
+            font-weight: 800;
+            outline: none;
+            font-variant-numeric: tabular-nums;
+            -webkit-appearance: none;
+            appearance: none;
+            overflow: visible;
+        }
+
+        .stepper-unit {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-dim);
+        }
+
+        .editor-actions {
+            margin-top: 14px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            overflow-anchor: none;
+        }
+
+        .main {
+            overflow-anchor: none;
+        }
+
+        .editor-actions .btn-full {
+            grid-column: 1 / -1;
+        }
+
+        .weekly-box {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .weekly-title {
+            margin: 0 0 8px;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .weekly-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        @media (max-width: 640px) {
+            .weekly-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .week-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: 11px;
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            font-size: 12px;
+        }
+
+        .week-label {
+            color: var(--text-muted);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .week-hours {
+            font-family: var(--font-mono);
+            font-weight: 800;
+            color: #34d399;
+            white-space: nowrap;
+        }
+
+        /* ==========================================================================
+           History Table & Export Bar
+           ========================================================================== */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .file-label {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .file-label input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            max-width: 100%;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            background: var(--bg-app);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            table-layout: auto;
+        }
+
+        th, td {
+            padding: 11px 14px;
+            text-align: left;
+            border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+        }
+
+        th {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            background: var(--bg-card);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .badge-normal {
+            background: var(--bg-elevated);
+            color: var(--text-muted);
+        }
+
+        .badge-extra {
+            background: var(--warning-soft);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+
+        .badge-rest {
+            background: var(--sky-soft);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.42);
+        }
+
+        .badge-vacation {
+            background: var(--violet-soft);
+            color: #ddd6fe;
+            border: 1px solid rgba(167, 139, 250, 0.45);
+        }
+
+        .badge-holiday {
+            background: var(--danger-soft);
+            color: #fda4af;
+            border: 1px solid rgba(244, 63, 94, 0.4);
+        }
+
+        .row-actions {
+            display: inline-flex;
+            gap: 6px;
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .empty-state {
+            padding: 28px 16px;
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 13px;
+        }
+
+        /* ==========================================================================
+           Modals (Strictly display:none & pointer-events:none when closed)
+           ========================================================================== */
+        .modal-backdrop {
+            display: none;
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .modal-backdrop.is-open {
+            display: flex;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 600px;
+            max-height: 92vh;
+            overflow-y: auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-xl);
+            padding: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        }
+
+        .modal-card.sm {
+            max-width: 400px;
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .field-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 520px) {
+            .field-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--bg-app);
+            border: 1px solid var(--border-strong);
+            color: var(--text-main);
+            font-size: 14px;
+            font-family: var(--font-mono);
+            outline: none;
+        }
+
+        .field input:focus {
+            border-color: var(--accent);
+        }
+
+        .field input[readonly] {
+            opacity: 0.72;
+            cursor: not-allowed;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            margin-bottom: 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .toggle-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .deductions-box {
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            font-size: 12px;
+        }
+
+        .deduction-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            color: var(--text-muted);
+        }
+
+        .deduction-row.total {
+            margin-top: 6px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+            color: var(--text-main);
+            font-weight: 800;
+        }
+
+        .holidays-manager {
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+
+        .holidays-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .holidays-toolbar input[type="date"] {
+            padding: 8px 10px;
+            border-radius: 9px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            outline: none;
+        }
+
+        .holidays-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .holiday-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-family: var(--font-mono);
+            background: var(--danger-soft);
+            border: 1px solid rgba(244, 63, 94, 0.45);
+            color: #fda4af;
+        }
+
+        .holiday-tag button {
+            padding: 0 2px;
+            font-size: 13px;
+            line-height: 1;
+            color: #fda4af;
+        }
+
+        .modal-foot {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        /* Toast */
+        .toast-wrap {
+            position: fixed;
+            left: 12px;
+            right: 12px;
+            bottom: 14px;
+            z-index: 80;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            pointer-events: none;
+            max-width: calc(100vw - 24px);
+        }
+
+        .toast {
+            padding: 10px 14px;
+            border-radius: 11px;
+            font-size: 12px;
+            font-weight: 700;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            color: var(--text-main);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        .toast.ok { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+        .toast.err { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <!-- Cabecera limpia -->
+    <header class="header">
+        <div class="container header-inner">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M12 7v5l3 2"></path>
+                    </svg>
+                </div>
+                <h1 class="brand-title">Control de Horas</h1>
+            </div>
+
+            <div class="header-actions">
+                <button type="button" id="btn-export-csv-top" class="btn btn-secondary">Exportar CSV</button>
+
+                <button type="button" id="btn-ajustes" class="btn btn-secondary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0-.33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span>Ajustes</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="container main">
+        <!-- 6 Tarjetas de resumen del mes -->
+        <section class="stats-grid" aria-label="Resumen mensual">
+            <div class="stat-card">
+                <div class="stat-label">Horas laborales del mes</div>
+                <div id="stat-laborables" class="stat-value">0 h</div>
+                <div id="stat-laborables-sub" class="stat-sub">0 días L-V</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Horas trabajadas</div>
+                <div id="stat-trabajadas" class="stat-value accent">0 h</div>
+                <div id="stat-trabajadas-sub" class="stat-sub">0 h · 0 D</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Horas extra</div>
+                <div id="stat-extras" class="stat-value warn">0 h</div>
+                <div id="stat-extras-sub" class="stat-sub">0 h · FESTIVOS</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Bruto extras</div>
+                <div id="stat-bruto" class="stat-value">0,00 €</div>
+                <div id="stat-bruto-sub" class="stat-sub">9,77 €/h · FESTIVO 26,69 €/h</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Neto extras</div>
+                <div id="stat-neto" class="stat-value ok">0,00 €</div>
+                <div id="stat-neto-sub" class="stat-sub">Ret. 18,50%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Salario bruto</div>
+                <div id="stat-salario-bruto" class="stat-value">1.438,73 €</div>
+                <div id="stat-salario-neto" class="stat-neto-line">Neto: 1.172,56 €</div>
+            </div>
+        </section>
+
+        <!-- Barra de progreso -->
+        <section class="card" style="padding: 16px 20px;">
+            <div class="progress-header">
+                <span>Progreso frente a horas laborales del mes</span>
+                <span id="progress-pct" class="progress-pct">0%</span>
+            </div>
+            <div class="progress-track">
+                <div id="progress-bar" class="progress-fill"></div>
+            </div>
+        </section>
+
+        <!-- Columna izquierda (Registro de día) + Columna derecha (Historial) -->
+        <section class="workspace">
+            <!-- Columna izquierda: Registro de día -->
+            <div class="card">
+                <div class="section-head">
+                    <div>
+                        <h2 class="section-title">Registro de día</h2>
+                        <p class="section-sub">Pulsa un día para asignar horas</p>
+                    </div>
+                    <div class="quick-dates">
+                        <button type="button" id="btn-hoy" class="chip-date">Hoy</button>
+                        <button type="button" id="btn-ayer" class="chip-date">Ayer</button>
+                    </div>
+                </div>
+
+                <!-- Selector de mes/año sincronizado dentro de Registro de día -->
+                <div class="reg-month-bar" role="group" aria-label="Mes del registro de día">
+                    <button type="button" id="btn-reg-prev" class="month-nav-btn" aria-label="Mes anterior">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                            <path d="m15 18-6-6 6-6"></path>
+                        </svg>
+                    </button>
+                    <div class="reg-month-selects">
+                        <select id="select-reg-month" class="reg-select" aria-label="Seleccionar mes"></select>
+                        <select id="select-reg-year" class="reg-select" aria-label="Seleccionar año"></select>
+                    </div>
+                    <button type="button" id="btn-reg-next" class="month-nav-btn" aria-label="Mes siguiente">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                            <path d="m9 18 6-6-6-6"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="calendar-box">
+                    <div id="calendar-month" class="calendar-grid"></div>
+                </div>
+
+                <!-- Panel desplegable de edición del día (#editor-dia-panel) -->
+                <div id="editor-dia-panel" class="day-editor">
+                    <div class="editor-top">
+                        <div id="editor-date-label" class="editor-date-label"></div>
+                        <span id="editor-status" class="editor-status">Sin registro</span>
+                    </div>
+
+                    <div class="stepper">
+                        <button type="button" id="btn-step-minus" class="stepper-btn" aria-label="Restar 0,5 horas">−</button>
+                        <div class="stepper-input-wrap">
+                            <input type="text" inputmode="decimal" id="input-hours" class="stepper-input" value="8">
+                            <span class="stepper-unit">h</span>
+                        </div>
+                        <button type="button" id="btn-step-plus" class="stepper-btn" aria-label="Sumar 0,5 horas">+</button>
+                    </div>
+
+                    <div class="editor-actions">
+                        <button type="button" id="btn-save-day" class="btn btn-primary">Guardar</button>
+                        <button type="button" id="btn-rest-day" class="btn btn-rest-soft">Descanso (D)</button>
+                        <button type="button" id="btn-vacation-day" class="btn btn-vacation-soft btn-full">Vacaciones (V)</button>
+                        <button type="button" id="btn-delete-day" class="btn btn-danger-soft">Borrar día</button>
+                        <button type="button" id="btn-close-editor" class="btn btn-secondary">Cerrar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Columna derecha: Historial del mes -->
+            <div class="card">
+                <div class="section-head">
+                    <div>
+                        <h2 class="section-title">Historial del mes</h2>
+                        <p id="history-count" class="section-sub">0 registros</p>
+                    </div>
+                </div>
+
+                <div class="toolbar">
+                    <button type="button" id="btn-export-csv" class="btn btn-secondary btn-sm">Exportar CSV</button>
+                    <button type="button" id="btn-export-json" class="btn btn-secondary btn-sm">Exportar JSON</button>
+                    <label class="btn btn-secondary btn-sm file-label">
+                        <span>Importar JSON</span>
+                        <input type="file" id="input-import-json" accept=".json,application/json">
+                    </label>
+                    <button type="button" id="btn-reset-month" class="btn btn-danger-soft btn-sm">Resetear mes</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Horas</th>
+                                <th>Tipo</th>
+                                <th style="text-align: right;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody"></tbody>
+                    </table>
+                    <div id="history-empty" class="empty-state">No hay registros en este mes.</div>
+                </div>
+            </div>
+
+                <div class="weekly-box">
+                    <h3 class="weekly-title">Horas por semana</h3>
+                    <div id="weekly-summary" class="weekly-list"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Modal de Ajustes -->
+<div id="modal-ajustes" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ajustes-title">
+    <div class="modal-card">
+        <div class="modal-head">
+            <h2 id="ajustes-title" class="modal-title">Ajustes</h2>
+            <button type="button" id="btn-close-ajustes" class="month-nav-btn" aria-label="Cerrar ajustes">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <path d="M18 6 6 18M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <div class="field-grid">
+            <div class="field">
+                <label for="cfg-daily-hours">Jornada diaria (h/día)</label>
+                <input type="number" id="cfg-daily-hours" min="0.5" max="15" step="0.5" value="8">
+            </div>
+            <div class="field">
+                <label for="cfg-manual-target">Objetivo manual (h)</label>
+                <input type="number" id="cfg-manual-target" min="0" step="0.5" placeholder="Auto L-V">
+            </div>
+            <div class="field">
+                <label for="cfg-rate">Precio hora extra (€/h)</label>
+                <input type="number" id="cfg-rate" min="0" step="0.01" value="9.77">
+            </div>
+            <div class="field">
+                <label for="cfg-holiday-rate">Precio hora festiva (€/h)</label>
+                <input type="number" id="cfg-holiday-rate" min="0" step="0.01" value="26.69">
+            </div>
+            <div class="field">
+                <label for="cfg-irpf">IRPF (%)</label>
+                <input type="number" id="cfg-irpf" min="0" max="90" step="0.1" value="12">
+            </div>
+            <div class="field">
+                <label for="cfg-fixed-ded">Deducciones fijas (MEI + SS)</label>
+                <input type="text" id="cfg-fixed-ded" value="0,15% + 6,35% = 6,50%" readonly>
+            </div>
+        </div>
+
+        <label class="toggle-row" for="cfg-manual-target-enabled">
+            <span>Activar objetivo manual para este mes</span>
+            <input type="checkbox" id="cfg-manual-target-enabled">
+        </label>
+
+        <div class="deductions-box">
+            <div class="deduction-row">
+                <span>Cot. Trabajador MEI (fijo, no editable)</span>
+                <span style="font-family: var(--font-mono);">0,15%</span>
+            </div>
+            <div class="deduction-row">
+                <span>Aportación SS (fijo, no editable)</span>
+                <span style="font-family: var(--font-mono);">6,35%</span>
+            </div>
+            <div class="deduction-row total">
+                <span>Retención total sobre extras</span>
+                <span id="cfg-total-ret" style="font-family: var(--font-mono); color: #fbbf24;">18,50%</span>
+            </div>
+        </div>
+
+        <div class="section-head" style="margin-bottom: 6px;">
+            <span style="font-size: 12px; font-weight: 700; color: var(--text-muted);">Festivos (pulsa el calendario o añade YYYY-MM-DD)</span>
+            <button type="button" id="btn-restore-granada" class="btn btn-secondary btn-sm">Restaurar Granada 2027</button>
+        </div>
+
+        <div class="calendar-box">
+            <div id="calendar-holidays" class="calendar-grid"></div>
+        </div>
+
+        <div class="holidays-manager">
+            <div class="holidays-toolbar">
+                <input type="date" id="cfg-holiday-date" aria-label="Fecha festivo">
+                <button type="button" id="btn-add-holiday" class="btn btn-secondary btn-sm">Añadir festivo</button>
+                <span id="cfg-holidays-count" class="editor-status" style="margin-left:auto;">0 festivos</span>
+            </div>
+            <div id="cfg-holidays-list" class="holidays-tags"></div>
+        </div>
+
+        <div class="modal-foot">
+            <button type="button" id="btn-cancel-ajustes" class="btn btn-secondary">Cancelar</button>
+            <button type="button" id="btn-save-ajustes" class="btn btn-primary">Guardar y cerrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmación -->
+<div id="modal-confirm" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card sm">
+        <div class="modal-head" style="margin-bottom: 12px; padding-bottom: 10px;">
+            <h2 id="confirm-title" class="modal-title">Confirmar</h2>
+        </div>
+        <p id="confirm-msg" style="margin: 0 0 18px; font-size: 13px; color: var(--text-muted);"></p>
+        <div class="modal-foot" style="margin-top: 0; padding-top: 12px;">
+            <button type="button" id="btn-confirm-cancel" class="btn btn-secondary">Cancelar</button>
+            <button type="button" id="btn-confirm-ok" class="btn btn-danger-soft">Confirmar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div id="toast-wrap" class="toast-wrap" aria-live="polite"></div>
+
+<script>
+(function () {
+    'use strict';
+
+    const STORAGE_KEY = 'control_horas_v1';
+    const FIXED_MEI = 0.15;
+    const FIXED_SS = 6.35;
+    const BASE_SALARY_GROSS = 1438.73;
+    const MIN_H = 0;
+    const MAX_H = 15;
+    const STEP_H = 0.5;
+
+    const GRANADA_2027_HOLIDAYS = [
+        '2027-01-01', '2027-01-06',
+        '2027-03-01', '2027-03-25', '2027-03-26',
+        '2027-05-01', '2027-05-03', '2027-05-27',
+        '2027-08-16',
+        '2027-10-12',
+        '2027-11-01',
+        '2027-12-06', '2027-12-08', '2027-12-25',
+    ];
+
+    const MESES = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+    const DOW_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    const DOW_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+    const $ = (id) => document.getElementById(id);
+
+    const dom = {
+        btnExportCsvTop: $('btn-export-csv-top'),
+        btnAjustes: $('btn-ajustes'),
+        statLaborables: $('stat-laborables'),
+        statLaborablesSub: $('stat-laborables-sub'),
+        statTrabajadas: $('stat-trabajadas'),
+        statTrabajadasSub: $('stat-trabajadas-sub'),
+        statExtras: $('stat-extras'),
+        statExtrasSub: $('stat-extras-sub'),
+        statBruto: $('stat-bruto'),
+        statBrutoSub: $('stat-bruto-sub'),
+        statNeto: $('stat-neto'),
+        statNetoSub: $('stat-neto-sub'),
+        statSalarioBruto: $('stat-salario-bruto'),
+        statSalarioNeto: $('stat-salario-neto'),
+        progressPct: $('progress-pct'),
+        progressBar: $('progress-bar'),
+        btnHoy: $('btn-hoy'),
+        btnAyer: $('btn-ayer'),
+        btnRegPrev: $('btn-reg-prev'),
+        btnRegNext: $('btn-reg-next'),
+        selectRegMonth: $('select-reg-month'),
+        selectRegYear: $('select-reg-year'),
+        calendarMonth: $('calendar-month'),
+        editorDiaPanel: $('editor-dia-panel'),
+        editorDateLabel: $('editor-date-label'),
+        editorStatus: $('editor-status'),
+        btnStepMinus: $('btn-step-minus'),
+        btnStepPlus: $('btn-step-plus'),
+        inputHours: $('input-hours'),
+        btnSaveDay: $('btn-save-day'),
+        btnRestDay: $('btn-rest-day'),
+        btnVacationDay: $('btn-vacation-day'),
+        btnDeleteDay: $('btn-delete-day'),
+        btnCloseEditor: $('btn-close-editor'),
+        historyCount: $('history-count'),
+        historyTbody: $('history-tbody'),
+        historyEmpty: $('history-empty'),
+        weeklySummary: $('weekly-summary'),
+        btnExportCsv: $('btn-export-csv'),
+        btnExportJson: $('btn-export-json'),
+        inputImportJson: $('input-import-json'),
+        btnResetMonth: $('btn-reset-month'),
+        modalAjustes: $('modal-ajustes'),
+        btnCloseAjustes: $('btn-close-ajustes'),
+        btnCancelAjustes: $('btn-cancel-ajustes'),
+        btnSaveAjustes: $('btn-save-ajustes'),
+        cfgDailyHours: $('cfg-daily-hours'),
+        cfgManualTarget: $('cfg-manual-target'),
+        cfgManualTargetEnabled: $('cfg-manual-target-enabled'),
+        cfgRate: $('cfg-rate'),
+        cfgHolidayRate: $('cfg-holiday-rate'),
+        cfgIrpf: $('cfg-irpf'),
+        cfgTotalRet: $('cfg-total-ret'),
+        btnRestoreGranada: $('btn-restore-granada'),
+        cfgHolidayDate: $('cfg-holiday-date'),
+        btnAddHoliday: $('btn-add-holiday'),
+        cfgHolidaysCount: $('cfg-holidays-count'),
+        cfgHolidaysList: $('cfg-holidays-list'),
+        calendarHolidays: $('calendar-holidays'),
+        modalConfirm: $('modal-confirm'),
+        confirmTitle: $('confirm-title'),
+        confirmMsg: $('confirm-msg'),
+        btnConfirmCancel: $('btn-confirm-cancel'),
+        btnConfirmOk: $('btn-confirm-ok'),
+        toastWrap: $('toast-wrap'),
+    };
+
+    const today = new Date();
+    let state = {
+        year: 2027,
+        month: 0,
+        entries: {},
+        settings: {
+            dailyHours: 8,
+            overtimeRate: 9.77,
+            holidayRate: 26.69,
+            irpf: 12,
+            holidaysCustomized: false,
+            holidaysAll: GRANADA_2027_HOLIDAYS.slice(),
+            manualTargets: {},
+        },
+    };
+
+    let selectedDate = '';
+    let editorOpen = false;
+    let draftHolidaysAll = new Set(GRANADA_2027_HOLIDAYS);
+    let pendingConfirm = null;
+
+    function pad2(n) {
+        return String(n).padStart(2, '0');
+    }
+
+    function toDateStr(y, m, d) {
+        return `${y}-${pad2(m + 1)}-${pad2(d)}`;
+    }
+
+    function toMonthKey(y, m) {
+        return `${y}-${pad2(m + 1)}`;
+    }
+
+    function parseDate(str) {
+        const parts = String(str || '').split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function isValidDateStr(str) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(str || ''))) return false;
+        const dt = parseDate(str);
+        if (!dt) return false;
+        return toDateStr(dt.getFullYear(), dt.getMonth(), dt.getDate()) === str;
+    }
+
+    function parseHoursInput(val) {
+        const normalized = String(val ?? '').trim().replace(',', '.');
+        return Number(normalized);
+    }
+
+    function fmtInputHours(val) {
+        const n = clampHours(val);
+        return Number.isInteger(n) ? String(n) : String(n).replace('.', ',');
+    }
+
+    function clampHours(val) {
+        const n = parseHoursInput(val);
+        if (!Number.isFinite(n)) return 8;
+        const clamped = Math.min(MAX_H, Math.max(MIN_H, n));
+        return Math.round(clamped * 2) / 2;
+    }
+
+    function normalizeEntry(raw) {
+        if (raw === undefined || raw === null) return null;
+        if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) {
+            return { type: 'hours', hours: raw };
+        }
+        if (typeof raw === 'object') {
+            if (raw.type === 'rest') return { type: 'rest' };
+            if (raw.type === 'vacation') return { type: 'vacation' };
+            if (typeof raw.hours === 'number' && Number.isFinite(raw.hours) && raw.hours >= 0) {
+                return { type: 'hours', hours: raw.hours };
+            }
+        }
+        return null;
+    }
+
+    function fmtNum(val, dec = 2) {
+        return Number(val || 0).toLocaleString('es-ES', {
+            minimumFractionDigits: dec,
+            maximumFractionDigits: dec,
+        });
+    }
+
+    function fmtCleanH(val) {
+        const n = Math.round((Number(val) || 0) * 100) / 100;
+        const dec = Number.isInteger(n) ? 0 : (Math.round(n * 10) / 10 === n ? 1 : 2);
+        return `${fmtNum(n, dec)} h`;
+    }
+
+    function fmtShortH(val) {
+        const n = Number(val || 0);
+        return Number.isInteger(n) ? `${n}h` : `${String(n).replace('.', ',')}h`;
+    }
+
+    function toast(msg, type = 'info') {
+        const el = document.createElement('div');
+        el.className = `toast ${type === 'ok' ? 'ok' : type === 'err' ? 'err' : ''}`;
+        el.textContent = msg;
+        dom.toastWrap.appendChild(el);
+        setTimeout(() => {
+            el.style.opacity = '0';
+            el.style.transition = 'opacity 220ms ease';
+            setTimeout(() => el.remove(), 240);
+        }, 2200);
+    }
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+                state.year = today.getFullYear();
+                state.month = today.getMonth();
+                return;
+            }
+            const data = JSON.parse(raw);
+            if (!data || typeof data !== 'object') return;
+            if (typeof data.year === 'number') state.year = data.year;
+            if (typeof data.month === 'number') state.month = data.month;
+            if (data.entries && typeof data.entries === 'object') {
+                state.entries = data.entries;
+            }
+            if (data.settings && typeof data.settings === 'object') {
+                const s = data.settings;
+                state.settings.dailyHours = clampHours(s.dailyHours ?? 8) || 8;
+                state.settings.overtimeRate = Math.max(0, Number(s.overtimeRate ?? 9.77) || 0);
+                state.settings.holidayRate = Math.max(0, Number(s.holidayRate ?? 26.69) || 0);
+                state.settings.irpf = Math.min(90, Math.max(0, Number(s.irpf ?? 12) || 0));
+                state.settings.manualTargets = s.manualTargets && typeof s.manualTargets === 'object' ? s.manualTargets : {};
+
+                if (s.holidaysCustomized && Array.isArray(s.holidaysAll)) {
+                    state.settings.holidaysCustomized = true;
+                    state.settings.holidaysAll = Array.from(new Set(s.holidaysAll.filter(isValidDateStr))).sort();
+                } else {
+                    state.settings.holidaysCustomized = false;
+                    state.settings.holidaysAll = GRANADA_2027_HOLIDAYS.slice();
+                }
+            }
+        } catch (e) {
+            console.warn('Error cargando localStorage:', e);
+        }
+    }
+
+    function saveState() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+            toast('No se pudo guardar en localStorage', 'err');
+        }
+    }
+
+    function getHolidaysSet() {
+        return new Set(Array.isArray(state.settings.holidaysAll) ? state.settings.holidaysAll : GRANADA_2027_HOLIDAYS);
+    }
+
+    function computeMetrics() {
+        const key = toMonthKey(state.year, state.month);
+        const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+        const holidays = getHolidaysSet();
+
+        let workDays = 0;
+        let vacationDaysCount = 0;
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dow = new Date(state.year, state.month, d).getDay();
+            const ds = toDateStr(state.year, state.month, d);
+            const isWorkingWeekday = dow >= 1 && dow <= 5 && !holidays.has(ds);
+            const entry = normalizeEntry(state.entries[ds]);
+            const isVacation = entry && entry.type === 'vacation';
+
+            if (isWorkingWeekday) {
+                if (isVacation) {
+                    vacationDaysCount++;
+                } else {
+                    workDays++;
+                }
+            }
+        }
+
+        const baseLaborables = workDays * state.settings.dailyHours;
+        const vacationHoursDiscount = vacationDaysCount * state.settings.dailyHours;
+        const manual = state.settings.manualTargets[key];
+        const hasManual = typeof manual === 'number' && Number.isFinite(manual) && manual >= 0;
+        const laborHours = hasManual ? Math.max(0, manual - vacationHoursDiscount) : baseLaborables;
+
+        const rows = [];
+        let workedHours = 0;
+        let workedDaysCount = 0;
+        let restDaysCount = 0;
+        let normalExtraHours = 0;
+        let holidayExtraHours = 0;
+
+        Object.keys(state.entries).forEach((ds) => {
+            if (!ds.startsWith(`${key}-`)) return;
+            const entry = normalizeEntry(state.entries[ds]);
+            if (!entry) return;
+
+            if (entry.type === 'rest') {
+                restDaysCount++;
+                rows.push({ dateStr: ds, type: 'rest', hours: 0 });
+                return;
+            }
+
+            if (entry.type === 'vacation') {
+                rows.push({ dateStr: ds, type: 'vacation', hours: 0 });
+                return;
+            }
+
+            const h = entry.hours;
+            workedHours += h;
+            workedDaysCount++;
+            rows.push({ dateStr: ds, type: 'hours', hours: h });
+
+            const isHoliday = holidays.has(ds);
+            const dayExtra = Math.max(0, h - state.settings.dailyHours);
+
+            if (isHoliday) {
+                holidayExtraHours += h;
+            } else if (dayExtra > 0) {
+                normalExtraHours += dayExtra;
+            }
+        });
+        rows.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+
+        const totalExtraByTarget = Math.max(0, workedHours - laborHours);
+        const extraHours = Math.max(totalExtraByTarget, normalExtraHours + holidayExtraHours);
+        const grossNormal = normalExtraHours * state.settings.overtimeRate;
+        const grossHoliday = holidayExtraHours * state.settings.holidayRate;
+        const grossExtra = grossNormal + grossHoliday;
+        const totalRetPct = Number(state.settings.irpf || 0) + FIXED_MEI + FIXED_SS;
+        const retentionFactor = Math.max(0, 1 - totalRetPct / 100);
+        const netExtra = grossExtra * retentionFactor;
+        const totalGrossSalary = BASE_SALARY_GROSS + grossExtra;
+        const totalNetSalary = totalGrossSalary * retentionFactor;
+        const progress = laborHours > 0 ? (workedHours / laborHours) * 100 : (workedHours > 0 ? 100 : 0);
+
+        return {
+            workDays,
+            vacationDaysCount,
+            baseLaborables,
+            hasManual,
+            laborHours,
+            workedHours,
+            workedDaysCount,
+            restDaysCount,
+            extraHours,
+            normalExtraHours,
+            holidayExtraHours,
+            grossNormal,
+            grossHoliday,
+            grossExtra,
+            totalRetPct,
+            netExtra,
+            totalGrossSalary,
+            totalNetSalary,
+            progress,
+            rows,
+            holidays,
+        };
+    }
+
+    function renderGrid(container, holidays, mode, activeSet = null) {
+        const firstDow = new Date(state.year, state.month, 1).getDay();
+        const offset = (firstDow + 6) % 7;
+        const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+        const todayStr = toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
+
+        let html = DOW_LABELS.map((lbl, idx) => {
+            const cls = idx >= 5 ? 'cal-dow weekend' : 'cal-dow';
+            return `<div class="${cls}">${lbl}</div>`;
+        }).join('');
+
+        for (let i = 0; i < offset; i++) {
+            html += `<div class="cal-empty"></div>`;
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const ds = toDateStr(state.year, state.month, d);
+            const dow = new Date(state.year, state.month, d).getDay();
+            const isWeekend = dow === 0 || dow === 6;
+            const isHoliday = mode === 'holidays' ? activeSet.has(ds) : holidays.has(ds);
+            const isSelected = mode === 'month' && editorOpen && ds === selectedDate;
+            const isToday = ds === todayStr;
+            const entry = normalizeEntry(state.entries[ds]);
+            const isRest = entry && entry.type === 'rest';
+            const isVacation = entry && entry.type === 'vacation';
+            const hasHrs = entry && entry.type === 'hours';
+
+            const classes = ['cal-day'];
+            if (isWeekend) classes.push('weekend');
+            if (isRest && !isHoliday && mode === 'month') classes.push('rest-day');
+            if (isVacation && !isHoliday && mode === 'month') classes.push('vacation-day');
+            if (isHoliday) classes.push('holiday');
+            if (isToday) classes.push('today');
+            if (isSelected) classes.push('selected');
+
+            let sub = '';
+            if (mode === 'month') {
+                if (isHoliday) {
+                    const txt = hasHrs ? fmtShortH(entry.hours) : (isRest ? 'F·D' : (isVacation ? 'F·V' : 'F'));
+                    sub = `<span class="cal-day-hours" title="Festivo" aria-label="Festivo">${txt}</span>`;
+                } else if (isVacation) {
+                    sub = `<span class="cal-day-hours" title="Vacaciones" aria-label="Vacaciones">V</span>`;
+                } else if (isRest) {
+                    sub = `<span class="cal-day-hours" title="Descanso" aria-label="Descanso">D</span>`;
+                } else if (hasHrs) {
+                    sub = `<span class="cal-day-hours">${fmtShortH(entry.hours)}</span>`;
+                } else {
+                    sub = `<span class="cal-day-hours" style="color:var(--text-dim);">·</span>`;
+                }
+            }
+
+            const ariaLabel = isHoliday
+                ? `${ds} Festivo`
+                : (isVacation ? `${ds} Vacaciones` : (isRest ? `${ds} Descanso` : ds));
+            const titleAttr = isHoliday
+                ? ' title="Festivo"'
+                : (isVacation ? ' title="Vacaciones"' : (isRest ? ' title="Descanso"' : ''));
+
+            html += `<button type="button" class="${classes.join(' ')}" data-date="${ds}" aria-label="${ariaLabel}"${titleAttr}>
+                <span class="cal-day-num">${d}</span>
+                ${sub}
+            </button>`;
+        }
+
+        container.innerHTML = html;
+    }
+
+    function populateRegMonthYearSelects() {
+        if (!dom.selectRegMonth.options.length) {
+            dom.selectRegMonth.innerHTML = MESES.map((name, idx) =>
+                `<option value="${idx}">${name}</option>`
+            ).join('');
+        }
+        const minY = Math.min(2025, state.year - 2);
+        const maxY = Math.max(2030, state.year + 2);
+        const years = [];
+        for (let y = minY; y <= maxY; y++) years.push(y);
+        dom.selectRegYear.innerHTML = years.map((y) =>
+            `<option value="${y}">${y}</option>`
+        ).join('');
+        dom.selectRegMonth.value = String(state.month);
+        dom.selectRegYear.value = String(state.year);
+    }
+
+    function changeMonth(delta) {
+        state.month += delta;
+        if (state.month < 0) { state.month = 11; state.year -= 1; }
+        if (state.month > 11) { state.month = 0; state.year += 1; }
+        editorOpen = false;
+        saveState();
+        render();
+    }
+
+    function render() {
+        const m = computeMetrics();
+        populateRegMonthYearSelects();
+
+        dom.statLaborables.textContent = fmtCleanH(m.laborHours);
+        dom.statLaborablesSub.textContent = m.hasManual
+            ? (m.vacationDaysCount > 0
+                ? `Manual · -${m.vacationDaysCount} V`
+                : 'Objetivo manual')
+            : (m.vacationDaysCount > 0
+                ? `${m.workDays} días L-V · -${m.vacationDaysCount} V`
+                : `${m.workDays} días L-V`);
+        dom.statTrabajadas.textContent = fmtCleanH(m.workedHours);
+        dom.statTrabajadasSub.textContent = `${fmtCleanH(m.workedHours)} · ${m.restDaysCount} D`;
+        dom.statExtras.textContent = fmtCleanH(m.extraHours);
+        dom.statExtrasSub.textContent = `${fmtCleanH(m.holidayExtraHours)} · FESTIVOS`;
+        dom.statBruto.textContent = `${fmtNum(m.grossExtra, 2)} €`;
+        dom.statBrutoSub.textContent = `9,77 €/h · FESTIVO 26,69 €/h`;
+        dom.statNeto.textContent = `${fmtNum(m.netExtra, 2)} €`;
+        dom.statNetoSub.textContent = `Ret. ${fmtNum(m.totalRetPct, 2)}%`;
+        dom.statSalarioBruto.textContent = `${fmtNum(m.totalGrossSalary, 2)} €`;
+        dom.statSalarioNeto.textContent = `Neto: ${fmtNum(m.totalNetSalary, 2)} €`;
+
+        const pctClamped = Math.max(0, Math.min(100, m.progress));
+        dom.progressPct.textContent = `${Math.round(m.progress)}%`;
+        dom.progressBar.style.width = `${pctClamped}%`;
+        dom.progressBar.classList.toggle('done', m.extraHours > 0);
+
+        renderGrid(dom.calendarMonth, m.holidays, 'month');
+
+        // Panel de edición del día (#editor-dia-panel)
+        const key = toMonthKey(state.year, state.month);
+        if (editorOpen && selectedDate && selectedDate.startsWith(`${key}-`)) {
+            dom.editorDiaPanel.classList.add('is-open');
+            const dt = parseDate(selectedDate);
+            const isHol = m.holidays.has(selectedDate);
+            dom.editorDateLabel.textContent = `${DOW_NAMES[dt.getDay()]} ${dt.getDate()} de ${MESES[dt.getMonth()]}`;
+            const entry = normalizeEntry(state.entries[selectedDate]);
+
+            if (document.activeElement !== dom.inputHours) {
+                const curVal = (entry && entry.type === 'hours') ? clampHours(entry.hours) : clampHours(dom.inputHours.value);
+                dom.inputHours.value = fmtInputHours(curVal);
+            }
+
+            dom.editorStatus.classList.remove('saved', 'rest', 'vacation', 'holiday');
+            dom.editorStatus.removeAttribute('title');
+            dom.editorStatus.removeAttribute('aria-label');
+
+            if (isHol) {
+                dom.editorStatus.textContent = entry?.type === 'rest'
+                    ? 'F · D'
+                    : (entry?.type === 'vacation' ? 'F · V' : (entry?.type === 'hours' ? `F · ${fmtCleanH(entry.hours)}` : 'F'));
+                dom.editorStatus.title = 'Festivo';
+                dom.editorStatus.setAttribute('aria-label', 'Festivo');
+                dom.editorStatus.classList.add('holiday');
+            } else if (entry?.type === 'vacation') {
+                dom.editorStatus.textContent = 'V';
+                dom.editorStatus.title = 'Vacaciones';
+                dom.editorStatus.setAttribute('aria-label', 'Vacaciones');
+                dom.editorStatus.classList.add('vacation');
+            } else if (entry?.type === 'rest') {
+                dom.editorStatus.textContent = 'D';
+                dom.editorStatus.title = 'Descanso';
+                dom.editorStatus.setAttribute('aria-label', 'Descanso');
+                dom.editorStatus.classList.add('rest');
+            } else if (entry?.type === 'hours') {
+                dom.editorStatus.textContent = `Guardado: ${fmtCleanH(entry.hours)}`;
+                dom.editorStatus.classList.add('saved');
+            } else {
+                dom.editorStatus.textContent = 'Sin registro';
+            }
+            dom.btnSaveDay.textContent = entry?.type === 'hours' ? 'Actualizar' : 'Guardar';
+        } else {
+            dom.editorDiaPanel.classList.remove('is-open');
+        }
+
+        // Resumen por semanas (Lunes a Domingo dentro del mes)
+        const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+        const weeks = [];
+        let curWeek = null;
+        let weekIdx = 0;
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dow = new Date(state.year, state.month, d).getDay();
+            const ds = toDateStr(state.year, state.month, d);
+            if (!curWeek || dow === 1) {
+                weekIdx++;
+                curWeek = { idx: weekIdx, start: d, end: d, hours: 0, rest: 0, vac: 0 };
+                weeks.push(curWeek);
+            }
+            curWeek.end = d;
+            const entry = normalizeEntry(state.entries[ds]);
+            if (entry) {
+                if (entry.type === 'hours') curWeek.hours += entry.hours;
+                else if (entry.type === 'rest') curWeek.rest++;
+                else if (entry.type === 'vacation') curWeek.vac++;
+            }
+        }
+
+        dom.weeklySummary.innerHTML = weeks.map((w) => {
+            const extraTag = (w.rest || w.vac)
+                ? ` <span style="color:var(--text-dim);font-weight:600;">(${[w.rest ? w.rest + 'D' : '', w.vac ? w.vac + 'V' : ''].filter(Boolean).join(' · ')})</span>`
+                : '';
+            return `<div class="week-item">
+                <span class="week-label">Sem ${w.idx} <span style="color:var(--text-dim);font-weight:600;">(${w.start}–${w.end})</span></span>
+                <span class="week-hours">${fmtCleanH(w.hours)}${extraTag}</span>
+            </div>`;
+        }).join('');
+
+                // Historial
+        dom.historyCount.textContent = `${m.rows.length} ${m.rows.length === 1 ? 'registro' : 'registros'}`;
+        if (m.rows.length === 0) {
+            dom.historyTbody.innerHTML = '';
+            dom.historyEmpty.style.display = 'block';
+        } else {
+            dom.historyEmpty.style.display = 'none';
+            dom.historyTbody.innerHTML = m.rows.map((row) => {
+                const { dateStr, type, hours } = row;
+                const dt = parseDate(dateStr);
+                const dow = dt ? DOW_NAMES[dt.getDay()].slice(0, 3) : '';
+                const isHol = m.holidays.has(dateStr);
+
+                let hrsCell = `<span style="font-family:var(--font-mono);font-weight:700;color:#34d399;">${fmtCleanH(hours)}</span>`;
+                let badge = `<span class="badge badge-normal">Ordinaria</span>`;
+
+                if (type === 'vacation') {
+                    hrsCell = `<span style="font-family:var(--font-mono);font-weight:700;color:#ddd6fe;" title="Vacaciones" aria-label="Vacaciones">V</span>`;
+                    badge = isHol
+                        ? `<span class="badge badge-holiday" title="Festivo" aria-label="Festivo">F</span>`
+                        : `<span class="badge badge-vacation">Vacaciones</span>`;
+                } else if (type === 'rest') {
+                    hrsCell = `<span style="font-family:var(--font-mono);font-weight:700;color:#7dd3fc;" title="Descanso" aria-label="Descanso">D</span>`;
+                    badge = isHol
+                        ? `<span class="badge badge-holiday" title="Festivo" aria-label="Festivo">F</span>`
+                        : `<span class="badge badge-rest" title="Descanso" aria-label="Descanso">D</span>`;
+                } else if (isHol) {
+                    badge = `<span class="badge badge-holiday" title="Festivo" aria-label="Festivo">F</span>`;
+                } else if (hours > state.settings.dailyHours) {
+                    badge = `<span class="badge badge-extra">+${fmtCleanH(hours - state.settings.dailyHours)} extra</span>`;
+                }
+
+                return `<tr>
+                    <td style="font-family: var(--font-mono);">${dateStr} <span style="color:var(--text-dim);">${dow}</span></td>
+                    <td>${hrsCell}</td>
+                    <td>${badge}</td>
+                    <td style="text-align:right;">
+                        <div class="row-actions">
+                            <button type="button" class="btn btn-secondary btn-sm" data-row-edit="${dateStr}">Editar</button>
+                            <button type="button" class="btn btn-danger-soft btn-sm" data-row-del="${dateStr}">Borrar</button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+    }
+
+    function openDayEditor(dateStr) {
+        const dt = parseDate(dateStr);
+        if (!dt) return;
+        state.year = dt.getFullYear();
+        state.month = dt.getMonth();
+        selectedDate = dateStr;
+        editorOpen = true;
+        const entry = normalizeEntry(state.entries[dateStr]);
+        const initial = (entry && entry.type === 'hours') ? clampHours(entry.hours) : 8;
+        dom.inputHours.value = fmtInputHours(initial);
+        render();
+    }
+
+    function saveHoursForDate(dateStr, rawVal) {
+        if (!dateStr) return;
+        const hrs = clampHours(rawVal);
+        state.entries[dateStr] = hrs;
+        dom.inputHours.value = fmtInputHours(hrs);
+        saveState();
+        render();
+        toast(`${dateStr}: ${fmtCleanH(hrs)} guardadas`, 'ok');
+    }
+
+    function saveRestForDate(dateStr) {
+        if (!dateStr) return;
+        state.entries[dateStr] = { type: 'rest' };
+        saveState();
+        render();
+        toast(`${dateStr}: marcado como Descanso (D)`, 'ok');
+    }
+
+    function saveVacationForDate(dateStr) {
+        if (!dateStr) return;
+        const scrollX = window.scrollX;
+        const scrollY = window.scrollY;
+        const html = document.documentElement;
+        const prevBehavior = html.style.scrollBehavior;
+        html.style.scrollBehavior = 'auto';
+        state.entries[dateStr] = { type: 'vacation' };
+        saveState();
+        render();
+        window.scrollTo(scrollX, scrollY);
+        requestAnimationFrame(() => {
+            window.scrollTo(scrollX, scrollY);
+            html.style.scrollBehavior = prevBehavior;
+        });
+        toast(`${dateStr}: marcado como Vacaciones (V)`, 'ok');
+    }
+
+    function deleteHoursForDate(dateStr) {
+        if (!dateStr || !(dateStr in state.entries)) {
+            toast('Ese día no tiene registro');
+            return;
+        }
+        delete state.entries[dateStr];
+        dom.inputHours.value = '8';
+        saveState();
+        render();
+        toast(`Registro de ${dateStr} eliminado`);
+    }
+
+    // Modales
+    function openAjustes() {
+        const key = toMonthKey(state.year, state.month);
+        dom.cfgDailyHours.value = String(state.settings.dailyHours);
+        const manual = state.settings.manualTargets[key];
+        const hasManual = typeof manual === 'number' && Number.isFinite(manual) && manual >= 0;
+        dom.cfgManualTargetEnabled.checked = hasManual;
+        dom.cfgManualTarget.value = hasManual ? String(manual) : '';
+        dom.cfgManualTarget.disabled = !hasManual;
+        dom.cfgRate.value = String(state.settings.overtimeRate);
+        dom.cfgHolidayRate.value = String(state.settings.holidayRate);
+        dom.cfgIrpf.value = String(state.settings.irpf);
+        dom.cfgHolidayDate.value = toDateStr(state.year, state.month, 1);
+        draftHolidaysAll = getHolidaysSet();
+        updateAjustesRetLabel();
+        renderHolidaysUI();
+        dom.modalAjustes.classList.add('is-open');
+    }
+
+    function closeAjustes() {
+        dom.modalAjustes.classList.remove('is-open');
+    }
+
+    function updateAjustesRetLabel() {
+        const irpf = Math.min(90, Math.max(0, Number(dom.cfgIrpf.value) || 0));
+        dom.cfgTotalRet.textContent = `${fmtNum(irpf + FIXED_MEI + FIXED_SS, 2)}%`;
+    }
+
+    function renderHolidaysUI() {
+        const sorted = Array.from(draftHolidaysAll).sort();
+        dom.cfgHolidaysCount.textContent = `${sorted.length} ${sorted.length === 1 ? 'festivo' : 'festivos'}`;
+        renderGrid(dom.calendarHolidays, new Set(), 'holidays', draftHolidaysAll);
+
+        if (sorted.length === 0) {
+            dom.cfgHolidaysList.innerHTML = `<span style="font-size:12px;color:var(--text-dim);">Sin festivos configurados.</span>`;
+        } else {
+            dom.cfgHolidaysList.innerHTML = sorted.map((ds) => `
+                <span class="holiday-tag">
+                    <span>${ds}</span>
+                    <button type="button" data-del-holiday="${ds}" aria-label="Quitar ${ds}">×</button>
+                </span>
+            `).join('');
+        }
+    }
+
+    function saveAjustes() {
+        const key = toMonthKey(state.year, state.month);
+        state.settings.dailyHours = clampHours(dom.cfgDailyHours.value) || 8;
+        state.settings.overtimeRate = Math.max(0, Number(dom.cfgRate.value) || 0);
+        state.settings.holidayRate = Math.max(0, Number(dom.cfgHolidayRate.value) || 0);
+        state.settings.irpf = Math.min(90, Math.max(0, Number(dom.cfgIrpf.value) || 0));
+        state.settings.holidaysCustomized = true;
+        state.settings.holidaysAll = Array.from(draftHolidaysAll).sort();
+
+        const manualRaw = dom.cfgManualTarget.value.trim();
+        if (dom.cfgManualTargetEnabled.checked && manualRaw !== '') {
+            const num = Number(manualRaw);
+            if (Number.isFinite(num) && num >= 0) {
+                state.settings.manualTargets[key] = num;
+            }
+        } else {
+            delete state.settings.manualTargets[key];
+        }
+
+        saveState();
+        closeAjustes();
+        render();
+        toast('Ajustes guardados', 'ok');
+    }
+
+    function askConfirm(title, msg, onOk) {
+        pendingConfirm = onOk;
+        dom.confirmTitle.textContent = title;
+        dom.confirmMsg.textContent = msg;
+        dom.modalConfirm.classList.add('is-open');
+    }
+
+    function closeConfirm() {
+        dom.modalConfirm.classList.remove('is-open');
+        pendingConfirm = null;
+    }
+
+    // Exportar / Importar
+    function download(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 400);
+    }
+
+    function exportCsv() {
+        const m = computeMetrics();
+        const lines = ['Fecha;Dia;Horas;Tipo;TarifaExtra;TarifaFestivo;IRPF;MEI;SS'];
+        m.rows.forEach(({ dateStr, type, hours }) => {
+            const dt = parseDate(dateStr);
+            const dow = dt ? DOW_NAMES[dt.getDay()] : '';
+            const isHol = m.holidays.has(dateStr);
+            const tipo = type === 'vacation'
+                ? (isHol ? 'F·V' : 'Vacaciones')
+                : (type === 'rest'
+                    ? (isHol ? 'F·D' : 'D')
+                    : (isHol ? 'F' : 'Ordinaria'));
+            const hStr = type === 'vacation' ? 'V' : (type === 'rest' ? 'D' : fmtCleanH(hours));
+            lines.push(`${dateStr};${dow};${hStr};${tipo};${fmtNum(state.settings.overtimeRate, 2)};${fmtNum(state.settings.holidayRate, 2)};${fmtNum(state.settings.irpf, 2)};0,15;6,35`);
+        });
+        download(`control_horas_${toMonthKey(state.year, state.month)}.csv`, lines.join('\n'), 'text/csv;charset=utf-8;');
+        toast('CSV exportado', 'ok');
+    }
+
+    function exportJson() {
+        const payload = {
+            version: 5,
+            exportedAt: new Date().toISOString(),
+            entries: state.entries,
+            settings: state.settings,
+        };
+        download(`control_horas_${toMonthKey(state.year, state.month)}.json`, JSON.stringify(payload, null, 2), 'application/json');
+        toast('JSON exportado', 'ok');
+    }
+
+    function importJson(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const data = JSON.parse(String(reader.result || '{}'));
+                if (data.entries && typeof data.entries === 'object') {
+                    state.entries = Object.assign({}, state.entries, data.entries);
+                }
+                if (data.settings && typeof data.settings === 'object') {
+                    const s = data.settings;
+                    state.settings = Object.assign({}, state.settings, s);
+                    if (Array.isArray(s.holidaysAll)) {
+                        state.settings.holidaysCustomized = true;
+                        state.settings.holidaysAll = Array.from(new Set(s.holidaysAll.filter(isValidDateStr))).sort();
+                    }
+                }
+                saveState();
+                render();
+                toast('JSON importado', 'ok');
+            } catch (_) {
+                toast('JSON no válido', 'err');
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    // Registro de eventos limpio
+    function bindEvents() {
+        dom.btnRegPrev.addEventListener('click', () => changeMonth(-1));
+        dom.btnRegNext.addEventListener('click', () => changeMonth(1));
+
+        dom.selectRegMonth.addEventListener('change', () => {
+            state.month = Number(dom.selectRegMonth.value) || 0;
+            editorOpen = false;
+            saveState();
+            render();
+        });
+
+        dom.selectRegYear.addEventListener('change', () => {
+            state.year = Number(dom.selectRegYear.value) || 2027;
+            editorOpen = false;
+            saveState();
+            render();
+        });
+
+        dom.btnHoy.addEventListener('click', () => {
+            openDayEditor(toDateStr(today.getFullYear(), today.getMonth(), today.getDate()));
+        });
+
+        dom.btnAyer.addEventListener('click', () => {
+            const y = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+            openDayEditor(toDateStr(y.getFullYear(), y.getMonth(), y.getDate()));
+        });
+
+        dom.calendarMonth.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-date]');
+            if (!btn) return;
+            openDayEditor(btn.dataset.date);
+        });
+
+        dom.inputHours.addEventListener('focus', () => {
+            requestAnimationFrame(() => {
+                try {
+                    const len = dom.inputHours.value.length;
+                    dom.inputHours.setSelectionRange(len, len);
+                } catch (_) {}
+            });
+        });
+
+        dom.btnStepMinus.addEventListener('click', () => {
+            const next = clampHours(parseHoursInput(dom.inputHours.value) - STEP_H);
+            dom.inputHours.value = fmtInputHours(next);
+        });
+
+        dom.btnStepPlus.addEventListener('click', () => {
+            const next = clampHours(parseHoursInput(dom.inputHours.value) + STEP_H);
+            dom.inputHours.value = fmtInputHours(next);
+        });
+
+        dom.btnSaveDay.addEventListener('click', () => {
+            saveHoursForDate(selectedDate, dom.inputHours.value);
+        });
+
+        dom.btnRestDay.addEventListener('click', () => {
+            saveRestForDate(selectedDate);
+        });
+
+        dom.btnVacationDay.addEventListener('click', () => {
+            saveVacationForDate(selectedDate);
+        });
+
+        dom.btnDeleteDay.addEventListener('click', () => {
+            deleteHoursForDate(selectedDate);
+        });
+
+        dom.btnCloseEditor.addEventListener('click', () => {
+            editorOpen = false;
+            render();
+        });
+
+        dom.historyTbody.addEventListener('click', (e) => {
+            const editBtn = e.target.closest('button[data-row-edit]');
+            if (editBtn) {
+                openDayEditor(editBtn.dataset.rowEdit);
+                return;
+            }
+            const delBtn = e.target.closest('button[data-row-del]');
+            if (delBtn) {
+                const ds = delBtn.dataset.rowDel;
+                askConfirm('Borrar registro', `¿Eliminar el registro del ${ds}?`, () => deleteHoursForDate(ds));
+            }
+        });
+
+        dom.btnExportCsvTop.addEventListener('click', exportCsv);
+        dom.btnExportCsv.addEventListener('click', exportCsv);
+        dom.btnExportJson.addEventListener('click', exportJson);
+        dom.inputImportJson.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            importJson(file);
+            e.target.value = '';
+        });
+
+        dom.btnResetMonth.addEventListener('click', () => {
+            const key = toMonthKey(state.year, state.month);
+            askConfirm('Resetear mes', `¿Borrar todos los registros de ${MESES[state.month]} ${state.year}?`, () => {
+                Object.keys(state.entries).forEach((ds) => {
+                    if (ds.startsWith(`${key}-`)) delete state.entries[ds];
+                });
+                editorOpen = false;
+                saveState();
+                render();
+                toast('Mes reseteado');
+            });
+        });
+
+        // Ajustes modal
+        dom.btnAjustes.addEventListener('click', openAjustes);
+        dom.btnCloseAjustes.addEventListener('click', closeAjustes);
+        dom.btnCancelAjustes.addEventListener('click', closeAjustes);
+        dom.btnSaveAjustes.addEventListener('click', saveAjustes);
+        dom.cfgIrpf.addEventListener('input', updateAjustesRetLabel);
+        dom.cfgManualTargetEnabled.addEventListener('change', () => {
+            dom.cfgManualTarget.disabled = !dom.cfgManualTargetEnabled.checked;
+            if (dom.cfgManualTargetEnabled.checked && !dom.cfgManualTarget.value.trim()) {
+                dom.cfgManualTarget.value = String(computeMetrics().laborHours);
+            }
+        });
+
+        dom.btnRestoreGranada.addEventListener('click', () => {
+            draftHolidaysAll = new Set(GRANADA_2027_HOLIDAYS);
+            renderHolidaysUI();
+            toast('Festivos de Granada 2027 restaurados', 'ok');
+        });
+
+        dom.btnAddHoliday.addEventListener('click', () => {
+            const ds = (dom.cfgHolidayDate.value || '').trim();
+            if (!isValidDateStr(ds)) {
+                toast('Introduce una fecha válida YYYY-MM-DD', 'err');
+                return;
+            }
+            draftHolidaysAll.add(ds);
+            renderHolidaysUI();
+            toast(`Festivo ${ds} añadido`, 'ok');
+        });
+
+        dom.cfgHolidaysList.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-del-holiday]');
+            if (!btn) return;
+            draftHolidaysAll.delete(btn.dataset.delHoliday);
+            renderHolidaysUI();
+        });
+
+        dom.modalAjustes.addEventListener('click', (e) => {
+            if (e.target === dom.modalAjustes) closeAjustes();
+        });
+
+        dom.calendarHolidays.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-date]');
+            if (!btn) return;
+            const ds = btn.dataset.date;
+            if (draftHolidaysAll.has(ds)) draftHolidaysAll.delete(ds);
+            else draftHolidaysAll.add(ds);
+            renderHolidaysUI();
+        });
+
+        // Confirm modal
+        dom.btnConfirmCancel.addEventListener('click', closeConfirm);
+        dom.btnConfirmOk.addEventListener('click', () => {
+            const fn = pendingConfirm;
+            closeConfirm();
+            if (typeof fn === 'function') fn();
+        });
+        dom.modalConfirm.addEventListener('click', (e) => {
+            if (e.target === dom.modalConfirm) closeConfirm();
+        });
+
+        // Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (dom.modalConfirm.classList.contains('is-open')) {
+                closeConfirm();
+            } else if (dom.modalAjustes.classList.contains('is-open')) {
+                closeAjustes();
+            } else if (editorOpen) {
+                editorOpen = false;
+                render();
+            }
+        });
+    }
+
+    // Arranque garantizado
+    closeAjustes();
+    closeConfirm();
+    loadState();
+    bindEvents();
+    render();
+})();
+</script>
+</body>
+</html>
