@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Control de Horas</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/png" href="./Icon.png">
+    <link rel="apple-touch-icon" href="./Icon.png">
+    <meta name="theme-color" content="#050811">
+    <style>
+        :root {
+            --bg-app: #050811;
+            --bg-card: #0b1020;
+            --bg-elevated: #11182d;
+            --border: #1e293b;
+            --border-strong: #334155;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --accent-soft: rgba(99, 102, 241, 0.16);
+            --success: #10b981;
+            --success-soft: rgba(16, 185, 129, 0.16);
+            --warning: #f59e0b;
+            --warning-soft: rgba(245, 158, 11, 0.16);
+            --danger: #f43f5e;
+            --danger-soft: rgba(244, 63, 94, 0.16);
+            --sky: #38bdf8;
+            --sky-soft: rgba(56, 189, 248, 0.16);
+            --violet: #a78bfa;
+            --violet-soft: rgba(167, 139, 250, 0.16);
+            --radius-xl: 18px;
+            --radius-lg: 14px;
+            --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            max-width: 100vw;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            overflow-x: clip;
+            touch-action: manipulation;
+        }
+
+        button, input, select { font-family: inherit; }
+        button { cursor: pointer; border: 1px solid transparent; background: transparent; color: inherit; }
+        button:active { transform: scale(0.98); }
+        svg { pointer-events: none; flex-shrink: 0; }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+
+        .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+        .container { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+
+        .header {
+            position: sticky; top: 0; z-index: 30;
+            background: rgba(5, 8, 17, 0.92); backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+        .header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-icon {
+            width: 40px; height: 40px; border-radius: 12px; overflow: hidden;
+            background: var(--accent); color: #ffffff;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.25);
+        }
+        .brand-title { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+        .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
+            transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+        }
+        .btn-secondary { background: var(--bg-card); border-color: var(--border-strong); color: var(--text-main); }
+        .btn-secondary:hover { background: var(--bg-elevated); }
+        .btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-rest-soft { background: var(--sky-soft); border-color: rgba(56, 189, 248, 0.42); color: #7dd3fc; }
+        .btn-rest-soft:hover { background: rgba(56, 189, 248, 0.26); }
+        .btn-vacation-soft { background: var(--violet-soft); border-color: rgba(167, 139, 250, 0.45); color: #ddd6fe; }
+        .btn-vacation-soft:hover { background: rgba(167, 139, 250, 0.28); }
+        .btn-danger-soft { background: var(--danger-soft); border-color: rgba(244, 63, 94, 0.35); color: #fda4af; }
+        .btn-danger-soft:hover { background: rgba(244, 63, 94, 0.28); }
+
+        .main { flex: 1; padding: 22px 0 40px; display: flex; flex-direction: column; gap: 18px; overflow-anchor: none; }
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 20px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        @media (max-width: 1024px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+        @media (max-width: 640px) {
+            .container { padding: 0 12px; }
+            .header-inner { padding: 10px 0; gap: 8px; }
+            .brand-icon { width: 34px; height: 34px; border-radius: 10px; }
+            .brand-title { font-size: 16px; }
+            .header-actions .btn { padding: 8px 10px; font-size: 12px; border-radius: 10px; }
+            .main { padding: 12px 0 28px; gap: 12px; }
+            .card { padding: 13px; border-radius: 15px; min-width: 0; max-width: 100%; }
+            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            .stat-card { padding: 11px 12px; border-radius: 12px; }
+            .stat-label { font-size: 10px; }
+            .stat-value { margin-top: 5px; font-size: 17px; }
+            .stat-sub { font-size: 10.5px; }
+            .section-title { font-size: 14.5px; }
+            .section-sub { font-size: 11px; }
+            .chip-date { padding: 5px 8px; font-size: 11px; }
+            .calendar-box { padding: 8px; }
+            .calendar-grid { gap: 4px; }
+            .cal-empty { height: 42px; }
+            .cal-day { min-height: 48px; border-radius: 9px; }
+            .cal-day-num { font-size: 15px; }
+            .cal-day-hours { font-size: 11px; letter-spacing: -0.02em; }
+            .stepper { padding: 8px 10px; gap: 8px; }
+            .stepper-btn { width: 38px; height: 38px; font-size: 19px; }
+            .stepper-input-wrap { flex: 1 1 auto; min-width: 0; gap: 3px; }
+            .stepper-input { width: 100%; max-width: none; min-width: 0; flex: 1 1 auto; text-align: center; font-size: 23px; padding: 0; letter-spacing: -0.02em; }
+            .stepper-unit { font-size: 13px; flex-shrink: 0; }
+            .editor-actions .btn { padding: 9px 10px; font-size: 12px; }
+            th, td { padding: 9px 10px; font-size: 12px; }
+        }
+
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
+        .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+        .stat-value { margin-top: 8px; font-size: 22px; font-weight: 800; font-family: var(--font-mono); color: var(--text-main); }
+        .stat-sub { margin-top: 4px; font-size: 11.5px; color: var(--text-dim); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .stat-neto-line { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(30, 41, 59, 0.85); font-size: 12px; font-family: var(--font-mono); font-weight: 700; color: #34d399; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .stat-value.accent { color: #a5b4fc; }
+        .stat-value.warn { color: #fbbf24; }
+        .stat-value.ok { color: #34d399; }
+
+        .progress-stack { display: flex; flex-direction: column; gap: 14px; }
+        .progress-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+        .progress-meta { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+        .progress-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+        .progress-pct { font-family: var(--font-mono); color: #a5b4fc; background: var(--accent-soft); padding: 2px 10px; border-radius: 999px; }
+        .progress-pct.warn { color: #fbbf24; background: var(--warning-soft); }
+        .progress-track { width: 100%; height: 12px; border-radius: 999px; background: var(--bg-app); border: 1px solid var(--border); overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 220ms ease, background-color 220ms ease; }
+        .progress-fill.done { background: var(--success); }
+        .progress-fill.extra { background: var(--warning); }
+
+        .workspace { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
+        @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
+
+        .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+        .section-title { margin: 0; font-size: 16px; font-weight: 800; }
+        .section-sub { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+        .quick-dates { display: inline-flex; gap: 6px; }
+        .chip-date { padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 700; background: var(--bg-elevated); border: 1px solid var(--border-strong); color: var(--text-main); }
+        .chip-date:hover { border-color: var(--accent); color: #c7d2fe; }
+
+        .reg-month-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding: 6px 8px; border-radius: 12px; background: var(--bg-app); border: 1px solid var(--border); }
+        .month-nav-btn { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }
+        .month-nav-btn:hover { background: var(--bg-elevated); color: var(--text-main); }
+        .reg-month-selects { display: flex; align-items: center; gap: 6px; flex: 1; justify-content: center; }
+        .reg-select { padding: 6px 8px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-strong); color: var(--text-main); font-size: 12px; font-weight: 700; outline: none; }
+        .reg-select:focus { border-color: var(--accent); }
+
+        .calendar-box { background: var(--bg-app); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; user-select: none; }
+        .cal-dow { font-size: 11px; font-weight: 800; color: var(--text-muted); padding-bottom: 4px; }
+        .cal-dow.weekend { color: var(--text-dim); }
+        .cal-empty { height: 52px; }
+
+        .cal-day {
+            min-height: 60px; min-width: 0; overflow: hidden; border-radius: 11px;
+            border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            padding: 4px 1px; transition: border-color 120ms ease, background-color 120ms ease;
+        }
+        .cal-day:hover { border-color: var(--accent); background: var(--bg-elevated); }
+        .cal-day.weekend { background: rgba(11, 16, 32, 0.45); border-color: rgba(30, 41, 59, 0.55); color: var(--text-dim); }
+        .cal-day.rest-day { background: var(--sky-soft); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+        .cal-day.vacation-day { background: var(--violet-soft); border-color: rgba(167, 139, 250, 0.55); color: #ede9fe; }
+        .cal-day.holiday { background: var(--danger-soft); border-color: rgba(244, 63, 94, 0.55); color: #fda4af; }
+        .cal-day.today:not(.selected) { outline: 1px solid rgba(245, 158, 11, 0.75); }
+        .cal-day.selected { background: var(--accent-soft); border-color: #818cf8; color: #ffffff; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3); }
+        .cal-day-num { font-size: 16px; font-weight: 800; line-height: 1.1; }
+        .cal-day-hours { font-size: 12px; font-family: var(--font-mono); font-weight: 700; color: #34d399; line-height: 1.15; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.02em; }
+        .cal-day.rest-day .cal-day-hours { color: #7dd3fc; }
+        .cal-day.vacation-day .cal-day-hours { color: #ddd6fe; }
+        .cal-day.holiday .cal-day-hours { color: #fda4af; }
+
+        .day-editor { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+        .day-editor.is-open { display: block; }
+        .editor-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; min-width: 0; }
+        .editor-date-label { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .editor-status { font-size: 11px; font-family: var(--font-mono); padding: 3px 8px; border-radius: 999px; background: var(--bg-app); border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+        .editor-status.saved { background: var(--success-soft); border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+        .editor-status.rest { background: var(--sky-soft); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+        .editor-status.vacation { background: var(--violet-soft); border-color: rgba(167, 139, 250, 0.5); color: #ddd6fe; }
+        .editor-status.holiday { background: var(--danger-soft); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+
+        .stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; border-radius: 14px; background: var(--bg-app); border: 1px solid var(--border); min-width: 0; }
+        .stepper-btn { width: 48px; height: 48px; flex-shrink: 0; border-radius: 11px; background: var(--bg-card); border: 1px solid var(--border-strong); color: var(--text-main); font-size: 22px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+        .stepper-btn:hover { background: var(--bg-elevated); border-color: var(--accent); }
+        .stepper-input-wrap { display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; flex: 1; min-width: 0; }
+        .stepper-input { width: 100%; max-width: 160px; min-width: 0; flex: 1 1 auto; text-align: center; padding: 0; background: transparent; border: none; color: var(--text-main); font-family: var(--font-mono); font-size: 28px; font-weight: 800; outline: none; font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; overflow: visible; }
+        .stepper-unit { font-size: 14px; font-weight: 700; color: var(--text-dim); }
+
+        .editor-actions { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow-anchor: none; }
+        .editor-actions .btn-full { grid-column: 1 / -1; }
+
+        .weekly-box { margin-top: 0; padding-top: 0; border-top: none; }
+        .annual-box { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+        .annual-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+        .annual-meta { font-size: 11.5px; color: var(--text-dim); font-family: var(--font-mono); }
+        .annual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        @media (max-width: 640px) { .annual-grid { grid-template-columns: 1fr; } }
+        .annual-item { padding: 10px 12px; border-radius: 11px; background: var(--bg-app); border: 1px solid var(--border); }
+        .annual-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        .annual-value { margin-top: 4px; font-size: 15px; font-weight: 800; font-family: var(--font-mono); color: var(--text-main); }
+        .annual-value.accent { color: #a5b4fc; }
+        .annual-value.warn { color: #fbbf24; }
+        .annual-value.ok { color: #34d399; }
+        .annual-breakdown { margin-top: 10px; border: 1px solid var(--border); border-radius: 11px; background: var(--bg-app); overflow: hidden; }
+        .annual-breakdown summary { padding: 9px 12px; font-size: 11.5px; font-weight: 800; color: var(--text-muted); cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; user-select: none; }
+        .annual-breakdown summary::-webkit-details-marker { display: none; }
+        .annual-breakdown-list { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 5px; max-height: 240px; overflow-y: auto; }
+        .annual-month-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 9px; border-radius: 9px; background: var(--bg-card); border: 1px solid rgba(30, 41, 59, 0.85); font-size: 11.5px; font-family: var(--font-mono); }
+        .annual-month-name { font-family: var(--font-sans); font-weight: 800; color: var(--text-main); min-width: 72px; }
+        .annual-month-stats { display: flex; flex-wrap: wrap; gap: 8px; color: var(--text-muted); }
+        .annual-month-lv { color: #a5b4fc; font-weight: 700; }
+        .annual-month-sd { color: #7dd3fc; }
+        .annual-month-fest { color: #fda4af; }
+        .annual-month-vac { color: #ddd6fe; }
+
+        .annual-sub { margin-top: 3px; font-size: 11px; color: var(--text-dim); }
+
+        .weekly-title { margin: 0 0 14px; font-size: 16px; font-weight: 800; color: var(--text-main); text-transform: none; letter-spacing: -0.01em; }
+        .weekly-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        @media (max-width: 640px) { .weekly-list { grid-template-columns: 1fr; } }
+        .week-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 11px; background: var(--bg-app); border: 1px solid var(--border); font-size: 12px; }
+        .week-label { color: var(--text-muted); font-weight: 700; white-space: nowrap; }
+        .week-hours { font-family: var(--font-mono); font-weight: 800; color: #34d399; white-space: nowrap; }
+
+        .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .file-label { position: relative; overflow: hidden; }
+        .file-label input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-app); }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: auto; }
+        th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid rgba(30, 41, 59, 0.7); }
+        th { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); background: var(--bg-card); }
+        tr:last-child td { border-bottom: none; }
+
+        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+        .badge-normal { background: var(--bg-elevated); color: var(--text-muted); }
+        .badge-extra { background: var(--warning-soft); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+        .badge-rest { background: var(--sky-soft); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.42); }
+        .badge-vacation { background: var(--violet-soft); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.45); }
+        .badge-holiday { background: var(--danger-soft); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.4); }
+
+        .row-actions { display: inline-flex; gap: 6px; }
+        .btn-sm { padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+        .empty-state { padding: 28px 16px; text-align: center; color: var(--text-dim); font-size: 13px; }
+
+        .modal-backdrop {
+            display: none; pointer-events: none; position: fixed; inset: 0; z-index: 60;
+            background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(4px);
+            align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
+        }
+        .modal-backdrop.is-open { display: flex; pointer-events: auto; }
+        .modal-card { width: 100%; max-width: 600px; max-height: 92vh; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius-xl); padding: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); }
+        .modal-card.sm { max-width: 400px; }
+        .modal-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+        .modal-title { margin: 0; font-size: 16px; font-weight: 800; }
+
+        .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+        @media (max-width: 520px) { .field-grid { grid-template-columns: 1fr; } }
+        .field label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
+        .field-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+        .field-label-row label { margin-bottom: 0; }
+        .mini-link-btn { padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--bg-elevated); border: 1px solid var(--border-strong); color: #c7d2fe; }
+        .mini-link-btn:hover { border-color: var(--accent); }
+        .field input { width: 100%; padding: 10px 12px; border-radius: 10px; background: var(--bg-app); border: 1px solid var(--border-strong); color: var(--text-main); font-size: 14px; font-family: var(--font-mono); outline: none; }
+        .field input:focus { border-color: var(--accent); }
+        .field input[readonly] { opacity: 0.72; cursor: not-allowed; }
+
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-app); border: 1px solid var(--border); margin-bottom: 14px; font-size: 12.5px; font-weight: 700; color: var(--text-muted); }
+        .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+        .deductions-box { background: var(--bg-app); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; font-size: 12px; }
+        .deduction-row { display: flex; justify-content: space-between; padding: 3px 0; color: var(--text-muted); }
+        .deduction-row.total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border); color: var(--text-main); font-weight: 800; }
+
+        .txt-textarea { width: 100%; min-height: 170px; padding: 12px; border-radius: 12px; background: var(--bg-app); border: 1px solid var(--border-strong); color: var(--text-main); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.45; resize: vertical; outline: none; }
+        .txt-textarea:focus { border-color: var(--accent); }
+        .txt-preview-box { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--bg-app); border: 1px solid var(--border); font-size: 12px; }
+        .txt-preview-summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-weight: 700; }
+        .txt-warnings { margin-top: 8px; padding: 8px 10px; border-radius: 9px; background: var(--warning-soft); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; font-family: var(--font-mono); font-size: 11px; max-height: 90px; overflow-y: auto; }
+
+        .holidays-manager { background: var(--bg-app); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 10px; }
+        .holidays-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+        .holidays-toolbar input[type="date"] { padding: 8px 10px; border-radius: 9px; background: var(--bg-card); border: 1px solid var(--border-strong); color: var(--text-main); font-family: var(--font-mono); font-size: 12px; outline: none; }
+        .holidays-tags { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow-y: auto; }
+        .holiday-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px; font-size: 11px; font-family: var(--font-mono); background: var(--danger-soft); border: 1px solid rgba(244, 63, 94, 0.45); color: #fda4af; }
+        .holiday-tag button { padding: 0 2px; font-size: 13px; line-height: 1; color: #fda4af; }
+
+        .modal-foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+        .toast-wrap { position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 80; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; max-width: calc(100vw - 24px); }
+        .toast { padding: 10px 14px; border-radius: 11px; font-size: 12px; font-weight: 700; background: var(--bg-elevated); border: 1px solid var(--border-strong); color: var(--text-main); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); }
+        .toast.ok { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+        .toast.err { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+
+        .app-footer { padding: 16px 0 24px; text-align: center; font-size: 12px; color: var(--text-dim); border-top: 1px solid var(--border); margin-top: auto; }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <header class="header">
+        <div class="container header-inner">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M12 7v5l3 2"></path>
+                    </svg>
+                </div>
+                <h1 class="brand-title">Control de Horas</h1>
+            </div>
+
+            <div class="header-actions">
+                <button type="button" id="btn-export-csv-top" class="btn btn-secondary">Exportar CSV</button>
+                <button type="button" id="btn-ajustes" class="btn btn-secondary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0-.33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l-.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span>Ajustes</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container main">
+        <section class="stats-grid" aria-label="Resumen mensual">
+            <div class="stat-card">
+                <div class="stat-label">Horas laborales del mes</div>
+                <div id="stat-laborables" class="stat-value">0 h</div>
+                <div id="stat-laborables-sub" class="stat-sub">0 días L-V</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Horas trabajadas</div>
+                <div id="stat-trabajadas" class="stat-value accent">0 h</div>
+                <div id="stat-trabajadas-sub" class="stat-sub">0 h · 0 D</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Horas activas L–V</div>
+                <div id="stat-lv-activas" class="stat-value ok">0 h</div>
+                <div id="stat-lv-activas-sub" class="stat-sub">0 días L–V efectivos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Horas extra</div>
+                <div id="stat-extras" class="stat-value warn">0 h</div>
+                <div id="stat-extras-sub" class="stat-sub">0 h · FESTIVOS</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Bruto extras</div>
+                <div id="stat-bruto" class="stat-value">0,00 €</div>
+                <div id="stat-bruto-sub" class="stat-sub">9,77 €/h · FESTIVO 26,69 €/h</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Neto extras</div>
+                <div id="stat-neto" class="stat-value ok">0,00 €</div>
+                <div id="stat-neto-sub" class="stat-sub">Ret. 18,50%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Salario bruto</div>
+                <div id="stat-salario-bruto" class="stat-value">1.438,73 €</div>
+                <div id="stat-salario-bruto-sub" class="stat-sub">Base + extras mes</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Salario neto</div>
+                <div id="stat-salario-neto" class="stat-value ok">1.172,56 €</div>
+                <div id="stat-salario-neto-sub" class="stat-sub">Tras IRPF + SS/MEI</div>
+            </div>
+        </section>
+
+        <section class="card" style="padding: 16px 20px;">
+            <div class="progress-stack">
+                <div>
+                    <div class="progress-header">
+                        <span>Progreso frente a horas laborales del mes</span>
+                        <div class="progress-meta">
+                            <span id="progress-sub" class="progress-sub">0 h / 0 h</span>
+                            <span id="progress-pct" class="progress-pct">0%</span>
+                        </div>
+                    </div>
+                    <div class="progress-track">
+                        <div id="progress-bar" class="progress-fill"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="progress-header">
+                        <span>Horas trabajadas frente a horas laborales del mes</span>
+                        <div class="progress-meta">
+                            <span id="worked-progress-sub" class="progress-sub">0 h / 0 h</span>
+                            <span id="worked-progress-pct" class="progress-pct" style="color:#6ee7b7;background:var(--success-soft);">0%</span>
+                        </div>
+                    </div>
+                    <div class="progress-track">
+                        <div id="worked-progress-bar" class="progress-fill done"></div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="workspace">
+            <div class="card">
+                <div class="section-head">
+                    <div>
+                        <h2 class="section-title">Registro de día</h2>
+                        <p class="section-sub">Pulsa un día para asignar horas</p>
+                    </div>
+                    <div class="quick-dates">
+                        <button type="button" id="btn-hoy" class="chip-date">Hoy</button>
+                        <button type="button" id="btn-ayer" class="chip-date">Ayer</button>
+                    </div>
+                </div>
+
+                <div class="reg-month-bar" role="group" aria-label="Mes del registro de día">
+                    <button type="button" id="btn-reg-prev" class="month-nav-btn" aria-label="Mes anterior">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"></path></svg>
+                    </button>
+                    <div class="reg-month-selects">
+                        <select id="select-reg-month" class="reg-select" aria-label="Seleccionar mes"></select>
+                        <select id="select-reg-year" class="reg-select" aria-label="Seleccionar año"></select>
+                    </div>
+                    <button type="button" id="btn-reg-next" class="month-nav-btn" aria-label="Mes siguiente">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"></path></svg>
+                    </button>
+                </div>
+
+                <div class="calendar-box">
+                    <div id="calendar-month" class="calendar-grid"></div>
+                </div>
+
+                <div id="editor-dia-panel" class="day-editor">
+                    <div class="editor-top">
+                        <div id="editor-date-label" class="editor-date-label"></div>
+                        <span id="editor-status" class="editor-status">Sin registro</span>
+                    </div>
+
+                    <div class="stepper">
+                        <button type="button" id="btn-step-minus" class="stepper-btn" aria-label="Restar 0,5 horas">−</button>
+                        <div class="stepper-input-wrap">
+                            <input type="text" inputmode="decimal" id="input-hours" class="stepper-input" value="8">
+                            <span class="stepper-unit">h</span>
+                        </div>
+                        <button type="button" id="btn-step-plus" class="stepper-btn" aria-label="Sumar 0,5 horas">+</button>
+                    </div>
+
+                    <div class="editor-actions">
+                        <button type="button" id="btn-save-day" class="btn btn-primary">Guardar</button>
+                        <button type="button" id="btn-rest-day" class="btn btn-rest-soft">Descanso (D)</button>
+                        <button type="button" id="btn-vacation-day" class="btn btn-vacation-soft btn-full">Vacaciones (V)</button>
+                        <button type="button" id="btn-delete-day" class="btn btn-danger-soft">Borrar día</button>
+                        <button type="button" id="btn-close-editor" class="btn btn-secondary">Cerrar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="weekly-box">
+                    <h3 class="weekly-title">Horas por semana</h3>
+                    <div id="weekly-summary" class="weekly-list"></div>
+                </div>
+
+                <div class="annual-box" aria-label="Acumulado anual">
+                    <div class="annual-head">
+                        <h3 class="weekly-title" style="margin: 0;">Acumulado anual</h3>
+                        <span id="annual-meta" class="annual-meta">0 meses</span>
+                    </div>
+                    <div class="annual-grid">
+                        <div class="annual-item">
+                            <div class="annual-label">Bruto acumulado</div>
+                            <div id="annual-gross" class="annual-value">0,00 €</div>
+                            <div id="annual-gross-sub" class="annual-sub">Base + extras</div>
+                        </div>
+                        <div class="annual-item">
+                            <div class="annual-label">Retenido acumulado</div>
+                            <div id="annual-withheld" class="annual-value warn">0,00 €</div>
+                            <div id="annual-withheld-sub" class="annual-sub">IRPF + SS/MEI</div>
+                        </div>
+                        <div class="annual-item">
+                            <div class="annual-label">Neto acumulado</div>
+                            <div id="annual-net" class="annual-value ok">0,00 €</div>
+                            <div id="annual-net-sub" class="annual-sub">Total percibido</div>
+                        </div>
+                        <div class="annual-item">
+                            <div class="annual-label">Horas L-V / extras (S/D · Fest)</div>
+                            <div id="annual-total-hours" class="annual-value accent">0 h</div>
+                            <div id="annual-extra-sub" class="annual-sub">Extra: 0 h · Fest: 0 h</div>
+                        </div>
+                    </div>
+                    <div id="annual-target-box" class="annual-item" style="margin-top:8px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <span class="annual-label">Referencia convenio L-V (8h, sin V/fest)</span>
+                            <span id="annual-target-pct" class="progress-pct" style="font-size:10.5px;padding:1px 7px;">0%</span>
+                        </div>
+                        <div id="annual-target-diff" class="annual-value" style="font-size:14px;">0 h / 1.778 h</div>
+                        <div class="progress-track" style="height:7px;margin-top:6px;">
+                            <div id="annual-target-bar" class="progress-fill" style="width:0%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">Historial del mes</h2>
+                    <p id="history-count" class="section-sub">0 registros</p>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <button type="button" id="btn-export-csv" class="btn btn-secondary btn-sm">Exportar CSV</button>
+                <button type="button" id="btn-export-json" class="btn btn-secondary btn-sm">Exportar JSON</button>
+                <label class="btn btn-secondary btn-sm file-label">
+                    <span>Importar JSON</span>
+                    <input type="file" id="input-import-json" accept=".json,application/json">
+                </label>
+                <button type="button" id="btn-open-import-txt" class="btn btn-secondary btn-sm">Importar TXT / Pegar</button>
+                <button type="button" id="btn-reset-month" class="btn btn-danger-soft btn-sm">Resetear mes</button>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Horas</th>
+                            <th>Tipo</th>
+                            <th style="text-align: right;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-tbody"></tbody>
+                </table>
+                <div id="history-empty" class="empty-state">No hay registros en este mes.</div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <div class="container">
+            © 2027 Miguel Ángel Soldado Trigueros. Todos los derechos reservados.
+        </div>
+    </footer>
+</div>
+
+<div id="modal-ajustes" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-ajustes-title">
+    <div class="modal-card">
+        <div class="modal-head">
+            <h2 id="modal-ajustes-title" class="modal-title">Ajustes salariales y festivos</h2>
+            <button type="button" id="btn-close-ajustes" class="btn btn-secondary btn-sm">Cerrar</button>
+        </div>
+
+        <div class="field-grid">
+            <div class="field">
+                <label for="cfg-salario-base">Salario base mensual bruto (€)</label>
+                <input type="text" inputmode="decimal" id="cfg-salario-base">
+            </div>
+            <div class="field">
+                <label for="cfg-horas-jornada">Horas jornada diaria</label>
+                <input type="text" inputmode="decimal" id="cfg-horas-jornada">
+            </div>
+            <div class="field">
+                <label for="cfg-tarifa-extra">Tarifa hora extra normal (€/h)</label>
+                <input type="text" inputmode="decimal" id="cfg-tarifa-extra">
+            </div>
+            <div class="field">
+                <label for="cfg-tarifa-festivo">Tarifa hora festivo / especial (€/h)</label>
+                <input type="text" inputmode="decimal" id="cfg-tarifa-festivo">
+            </div>
+            <div class="field">
+                <label for="cfg-irpf">Retención IRPF (%)</label>
+                <input type="text" inputmode="decimal" id="cfg-irpf">
+            </div>
+            <div class="field">
+                <label for="cfg-ss">Cotización SS / MEI (%)</label>
+                <input type="text" inputmode="decimal" id="cfg-ss">
+            </div>
+            <div class="field">
+                <div class="field-label-row">
+                    <label for="cfg-retencion-extras">Retención extras (%)</label>
+                    <button type="button" id="btn-sync-ret-extras" class="mini-link-btn">Igualar IRPF+SS</button>
+                </div>
+                <input type="text" inputmode="decimal" id="cfg-retencion-extras">
+            </div>
+            <div class="field">
+                <label for="cfg-horas-anuales">Horas anuales convenio (L–V)</label>
+                <input type="text" inputmode="decimal" id="cfg-horas-anuales">
+            </div>
+        </div>
+
+        <div class="toggle-row">
+            <label for="cfg-auto-sync-ret" style="margin:0;cursor:pointer;">Sincronizar retención de extras automáticamente con IRPF + SS/MEI</label>
+            <input type="checkbox" id="cfg-auto-sync-ret">
+        </div>
+
+        <div class="deductions-box">
+            <div class="deduction-row"><span>Base estimada mes</span><span id="prev-base">0,00 €</span></div>
+            <div class="deduction-row"><span>IRPF estimado</span><span id="prev-irpf">0,00 €</span></div>
+            <div class="deduction-row"><span>SS / MEI estimado</span><span id="prev-ss">0,00 €</span></div>
+            <div class="deduction-row total"><span>Neto base estimado</span><span id="prev-neto-base">0,00 €</span></div>
+        </div>
+
+        <div class="holidays-manager" style="margin-bottom:12px;">
+            <div class="field-label-row" style="margin-bottom:8px;">
+                <label style="margin:0;">Periodo del acumulado anual</label>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" id="btn-period-year-all" class="mini-link-btn">Todo el año</button>
+                    <button type="button" id="btn-period-12m" class="mini-link-btn">Últimos 12 meses</button>
+                </div>
+            </div>
+            <div class="field-grid" style="margin-bottom:8px;">
+                <div class="field" style="margin:0;">
+                    <label for="cfg-period-mode">Modo</label>
+                    <select id="cfg-period-mode" class="reg-select" style="width:100%;padding:9px 10px;">
+                        <option value="year">Año natural (Ene–Dic)</option>
+                        <option value="custom">Rango / meses personalizados</option>
+                    </select>
+                </div>
+                <div class="field" style="margin:0;">
+                    <label for="cfg-period-year">Año de referencia</label>
+                    <select id="cfg-period-year" class="reg-select" style="width:100%;padding:9px 10px;"></select>
+                </div>
+            </div>
+            <div id="cfg-custom-months-wrap" style="display:none;">
+                <div class="field-grid" style="margin-bottom:8px;">
+                    <div class="field" style="margin:0;">
+                        <label for="cfg-period-from">Desde (YYYY-MM)</label>
+                        <input type="month" id="cfg-period-from" style="width:100%;padding:8px 10px;border-radius:9px;background:var(--bg-card);border:1px solid var(--border-strong);color:var(--text-main);font-family:var(--font-mono);font-size:12px;">
+                    </div>
+                    <div class="field" style="margin:0;">
+                        <label for="cfg-period-to">Hasta (YYYY-MM)</label>
+                        <input type="month" id="cfg-period-to" style="width:100%;padding:8px 10px;border-radius:9px;background:var(--bg-card);border:1px solid var(--border-strong);color:var(--text-main);font-family:var(--font-mono);font-size:12px;">
+                    </div>
+                </div>
+                <div class="field-label-row" style="margin-bottom:6px;">
+                    <label style="margin:0;">Meses del año (pulsa para activar/quitar)</label>
+                    <div style="display:flex;gap:6px;">
+                        <button type="button" id="btn-period-clear" class="mini-link-btn">Limpiar</button>
+                    </div>
+                </div>
+                <div id="cfg-period-months-tags" class="holidays-tags" style="max-height:140px;"></div>
+            </div>
+        </div>
+
+        <div class="holidays-manager">
+            <div class="field-label-row" style="margin-bottom:8px;">
+                <label style="margin:0;">Festivos configurados</label>
+                <button type="button" id="btn-load-default-holidays" class="mini-link-btn">Cargar festivos base</button>
+            </div>
+            <div class="holidays-toolbar">
+                <input type="date" id="input-new-holiday">
+                <button type="button" id="btn-add-holiday" class="btn btn-secondary btn-sm">Añadir festivo</button>
+            </div>
+            <div id="holidays-tags" class="holidays-tags"></div>
+        </div>
+
+        <div class="modal-foot">
+            <button type="button" id="btn-reset-defaults" class="btn btn-danger-soft">Restaurar valores</button>
+            <button type="button" id="btn-save-ajustes" class="btn btn-primary">Guardar ajustes</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-import-txt" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-import-txt-title">
+    <div class="modal-card">
+        <div class="modal-head">
+            <h2 id="modal-import-txt-title" class="modal-title">Importar registros desde TXT / Pegar</h2>
+            <button type="button" id="btn-close-import-txt" class="btn btn-secondary btn-sm">Cerrar</button>
+        </div>
+
+        <p class="section-sub" style="margin-bottom:10px;">
+            Formatos admitidos por línea: <code>YYYY-MM-DD: 8</code>, <code>DD/MM/YYYY; 7.5</code>, <code>2027-01-05 D</code>, <code>2027-01-06 V</code>.
+        </p>
+        <textarea id="txt-import-input" class="txt-textarea" placeholder="2027-01-02: 8&#10;2027-01-03: D&#10;2027-01-04: V"></textarea>
+
+        <div class="txt-preview-box">
+            <div class="txt-preview-summary">
+                <span id="txt-preview-count">0 líneas válidas</span>
+                <span id="txt-preview-months" style="color:var(--text-muted);"></span>
+            </div>
+            <div id="txt-warnings" class="txt-warnings" style="display:none;"></div>
+        </div>
+
+        <div class="modal-foot">
+            <button type="button" id="btn-apply-import-txt" class="btn btn-primary">Importar registros</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-confirm" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card sm">
+        <div class="modal-head">
+            <h2 id="confirm-title" class="modal-title">Confirmar acción</h2>
+        </div>
+        <p id="confirm-msg" class="section-sub" style="margin:0;line-height:1.5;"></p>
+        <div class="modal-foot">
+            <button type="button" id="btn-confirm-cancel" class="btn btn-secondary">Cancelar</button>
+            <button type="button" id="btn-confirm-ok" class="btn btn-danger-soft">Confirmar</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-wrap" class="toast-wrap" aria-live="polite"></div>
+
+<script>
+(() => {
+    "use strict";
+
+    const STORAGE_KEY_RECORDS = "control_horas_records_v1";
+    const STORAGE_KEY_CONFIG = "control_horas_config_v1";
+    const STORAGE_KEY_HOLIDAYS = "control_horas_holidays_v1";
+
+    const MONTHS_ES = [
+        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+    const DOW_ES = ["L", "M", "X", "J", "V", "S", "D"];
+
+    const DEFAULT_CONFIG = {
+        salarioBase: 1438.73,
+        horasJornada: 8,
+        tarifaExtra: 9.77,
+        tarifaFestivo: 26.69,
+        irpf: 14.5,
+        ss: 4.0,
+        retencionExtras: 18.5,
+        autoSyncRetencionExtras: true,
+        horasAnualesConvenio: 1778,
+        annualMode: "year",
+        annualCustomMonths: []
+    };
+
+    const DEFAULT_HOLIDAYS = [
+        "2026-01-01", "2026-01-06", "2026-02-28", "2026-04-02", "2026-04-03",
+        "2026-05-01", "2026-06-04", "2026-08-15", "2026-10-12", "2026-11-02",
+        "2026-12-07", "2026-12-08", "2026-12-25",
+        "2027-01-01", "2027-01-06", "2027-03-01", "2027-03-25", "2027-03-26",
+        "2027-05-01", "2027-05-27", "2027-08-16", "2027-10-12", "2027-11-01",
+        "2027-12-06", "2027-12-08", "2027-12-25"
+    ];
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+    function toDateKey(y, m, d) { return `${y}-${pad2(m + 1)}-${pad2(d)}`; }
+    function parseDateKey(key) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ""));
+        if (!m) return null;
+        return { year: Number(m[1]), month: Number(m[2]) - 1, day: Number(m[3]) };
+    }
+    function getTodayKey() {
+        const now = new Date();
+        return toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+    function getYesterdayKey() {
+        const d = new Date();
+        d.setDate(d.getDate() - 1);
+        return toDateKey(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+    function parseDecimal(val, fallback = 0) {
+        if (typeof val === "number") return Number.isFinite(val) ? val : fallback;
+        const cleaned = String(val ?? "").trim().replace(/\s+/g, "").replace(",", ".");
+        if (!cleaned) return fallback;
+        const num = Number(cleaned);
+        return Number.isFinite(num) ? num : fallback;
+    }
+    function fmtHours(h) {
+        const rounded = Math.round(h * 100) / 100;
+        const str = rounded % 1 === 0 ? String(rounded) : rounded.toFixed(2).replace(/\.?0+$/, "").replace(".", ",");
+        return `${str} h`;
+    }
+    function fmtEuro(v) {
+        return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(Number.isFinite(v) ? v : 0);
+    }
+    function fmtPct(v) {
+        return `${(Number.isFinite(v) ? v : 0).toFixed(2).replace(".", ",")}%`;
+    }
+
+    function loadJson(key, fallback) {
+        try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return fallback;
+            return JSON.parse(raw);
+        } catch {
+            return fallback;
+        }
+    }
+    function saveJson(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    }
+
+    let records = loadJson(STORAGE_KEY_RECORDS, {});
+    if (!records || typeof records !== "object" || Array.isArray(records)) records = {};
+
+    let config = { ...DEFAULT_CONFIG, ...(loadJson(STORAGE_KEY_CONFIG, {}) || {}) };
+    let holidaysList = Array.isArray(loadJson(STORAGE_KEY_HOLIDAYS, null))
+        ? [...new Set(loadJson(STORAGE_KEY_HOLIDAYS, []).filter(k => parseDateKey(k)))].sort()
+        : [...DEFAULT_HOLIDAYS];
+    let holidaysSet = new Set(holidaysList);
+
+    const todayParts = parseDateKey(getTodayKey());
+    let viewYear = todayParts.year;
+    let viewMonth = todayParts.month;
+    let selectedDateKey = getTodayKey();
+    let editorOpen = false;
+    let draftHolidays = [...holidaysList];
+    let draftAnnualMode = config.annualMode === "custom" ? "custom" : "year";
+    let draftAnnualYear = viewYear;
+    let draftCustomMonths = Array.isArray(config.annualCustomMonths) ? [...config.annualCustomMonths] : [];
+    let confirmCallback = null;
+
+    const $ = id => document.getElementById(id);
+
+    function showToast(msg, type = "ok") {
+        const wrap = $("toast-wrap");
+        const el = document.createElement("div");
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => { el.remove(); }, 2800);
+    }
+
+    function isWeekendKey(key) {
+        const p = parseDateKey(key);
+        if (!p) return false;
+        const dow = new Date(p.year, p.month, p.day).getDay();
+        return dow === 0 || dow === 6;
+    }
+
+    function isHolidayKey(key) {
+        return holidaysSet.has(key);
+    }
+
+    function normalizeRecord(rec) {
+        if (!rec) return null;
+        if (rec.type === "rest" || rec.type === "D") return { type: "rest", hours: 0 };
+        if (rec.type === "vacation" || rec.type === "V") return { type: "vacation", hours: 0 };
+        const h = Math.max(0, Math.round(parseDecimal(rec.hours, 0) * 100) / 100);
+        return { type: "work", hours: h };
+    }
+
+    function computeMonthMetrics(year, month) {
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const jornada = Math.max(0.5, parseDecimal(config.horasJornada, 8));
+
+        let laborDaysLV = 0;
+        let laborHoursLV = 0;
+        let vacationHoursLV = 0;
+        let workedHoursTotal = 0;
+        let workedHoursSD = 0;
+        let workedHoursFest = 0;
+        let activeLVHours = 0;
+        let activeLVDays = 0;
+        let extraNormalHours = 0;
+        let restDays = 0;
+        let vacationDays = 0;
+
+        const weeks = [
+            { label: "Sem 1 (1–7)", hours: 0 },
+            { label: "Sem 2 (8–14)", hours: 0 },
+            { label: "Sem 3 (15–21)", hours: 0 },
+            { label: "Sem 4 (22–28)", hours: 0 },
+            { label: "Sem 5 (29–fin)", hours: 0 }
+        ];
+        const monthEntries = [];
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const key = toDateKey(year, month, d);
+            const dow = new Date(year, month, d).getDay();
+            const isWeekend = dow === 0 || dow === 6;
+            const isHoliday = holidaysSet.has(key);
+            const rec = normalizeRecord(records[key]);
+
+            const isLaborableLV = !isWeekend && !isHoliday;
+            if (isLaborableLV) {
+                laborDaysLV++;
+                laborHoursLV += jornada;
+            }
+
+            if (!rec) continue;
+
+            if (rec.type === "rest") {
+                restDays++;
+                monthEntries.push({ key, day: d, type: "rest", hours: 0, isWeekend, isHoliday });
+                continue;
+            }
+            if (rec.type === "vacation") {
+                vacationDays++;
+                if (isLaborableLV) {
+                    laborHoursLV = Math.max(0, laborHoursLV - jornada);
+                    vacationHoursLV += jornada;
+                }
+                monthEntries.push({ key, day: d, type: "vacation", hours: 0, isWeekend, isHoliday });
+                continue;
+            }
+
+            const h = rec.hours;
+            workedHoursTotal += h;
+
+            const wIdx = d <= 7 ? 0 : d <= 14 ? 1 : d <= 21 ? 2 : d <= 28 ? 3 : 4;
+            weeks[wIdx].hours += h;
+
+            if (isHoliday) {
+                workedHoursFest += h;
+            } else if (isWeekend) {
+                workedHoursSD += h;
+            } else {
+                // L-V sin festivos ni vacaciones: cuenta horas laborales hasta la jornada (8h)
+                const lvLaboralesDia = Math.min(h, jornada);
+                activeLVHours += lvLaboralesDia;
+                activeLVDays++;
+                if (h > jornada) {
+                    extraNormalHours += (h - jornada);
+                }
+            }
+
+            monthEntries.push({ key, day: d, type: "work", hours: h, isWeekend, isHoliday });
+        }
+
+        const totalExtraHours = Math.max(0, workedHoursTotal - laborHoursLV);
+        const brutoExtras = totalExtraHours * config.tarifaExtra + workedHoursFest * config.tarifaFestivo;
+        const retExtrasPct = config.autoSyncRetencionExtras
+            ? (config.irpf + config.ss)
+            : config.retencionExtras;
+        const netoExtras = brutoExtras * (1 - retExtrasPct / 100);
+
+        const salarioBase = config.salarioBase;
+        const salarioBruto = salarioBase + brutoExtras;
+        const irpfBase = salarioBase * (config.irpf / 100);
+        const ssBase = salarioBase * (config.ss / 100);
+        const retExtrasAmt = brutoExtras * (retExtrasPct / 100);
+        const salarioNeto = salarioBruto - irpfBase - ssBase - retExtrasAmt;
+
+        return {
+            year, month, daysInMonth, laborDaysLV, laborHoursLV, vacationHoursLV,
+            workedHoursTotal, workedHoursSD, workedHoursFest,
+            activeLVHours, activeLVDays, extraNormalHours, totalExtraHours,
+            restDays, vacationDays, brutoExtras, netoExtras, retExtrasPct,
+            salarioBruto, salarioNeto, weeks, monthEntries
+        };
+    }
+
+    function getAvailableYmKeys() {
+        const set = new Set();
+        Object.keys(records).forEach(k => {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k)) set.add(k.slice(0, 7));
+        });
+        const nowYm = `${todayParts.year}-${pad2(todayParts.month + 1)}`;
+        set.add(nowYm);
+        return [...set].sort();
+    }
+
+    function expandYmRange(fromYm, toYm) {
+        if (!/^\d{4}-\d{2}$/.test(fromYm) || !/^\d{4}-\d{2}$/.test(toYm)) return [];
+        const [fy, fm] = fromYm.split("-").map(Number);
+        const [ty, tm] = toYm.split("-").map(Number);
+        let y = fy, m = fm - 1;
+        const out = [];
+        let guard = 0;
+        while ((y < ty || (y === ty && m <= tm - 1)) && guard < 120) {
+            out.push(`${y}-${pad2(m + 1)}`);
+            m++;
+            if (m > 11) { m = 0; y++; }
+            guard++;
+        }
+        return out;
+    }
+
+    function getPeriodYmList(year) {
+        if (config.annualMode === "custom" && Array.isArray(config.annualCustomMonths) && config.annualCustomMonths.length) {
+            return [...new Set(config.annualCustomMonths.filter(ym => /^\d{4}-\d{2}$/.test(ym)))].sort();
+        }
+        return Array.from({ length: 12 }, (_, m) => `${year}-${pad2(m + 1)}`);
+    }
+
+    function computeAnnualMetrics(year) {
+        const ymList = getPeriodYmList(year);
+        const monthsSummary = [];
+        let grossSum = 0;
+        let netSum = 0;
+        let withheldSum = 0;
+        let lvHoursSum = 0;
+        let sdHoursSum = 0;
+        let festHoursSum = 0;
+        let extraNormalSum = 0;
+        let vacationDaysSum = 0;
+        let vacationHoursLVSum = 0;
+        let activeMonths = 0;
+        let lvRefHours = 0;
+
+        const jornadaRef = Math.max(0.5, parseDecimal(config.horasJornada, 8));
+
+        ymList.forEach(ym => {
+            const [y, mo] = ym.split("-").map(Number);
+            const mIdx = mo - 1;
+            const mm = computeMonthMetrics(y, mIdx);
+            const hasActivity = mm.monthEntries.length > 0;
+            if (hasActivity) activeMonths++;
+
+            const withheldMonth = mm.salarioBruto - mm.salarioNeto;
+            grossSum += mm.salarioBruto;
+            netSum += mm.salarioNeto;
+            withheldSum += withheldMonth;
+            lvHoursSum += mm.activeLVHours;
+            sdHoursSum += mm.workedHoursSD;
+            festHoursSum += mm.workedHoursFest;
+            extraNormalSum += mm.extraNormalHours;
+            vacationDaysSum += mm.vacationDays;
+            vacationHoursLVSum += mm.vacationHoursLV;
+
+            for (let d = 1; d <= mm.daysInMonth; d++) {
+                const key = toDateKey(y, mIdx, d);
+                const dow = new Date(y, mIdx, d).getDay();
+                const isWeekend = dow === 0 || dow === 6;
+                const isHoliday = holidaysSet.has(key);
+                const rec = normalizeRecord(records[key]);
+                if (!isWeekend && !isHoliday && rec && rec.type === "work") {
+                    lvRefHours += Math.min(rec.hours, jornadaRef);
+                }
+            }
+
+            monthsSummary.push({
+                ym,
+                month: mIdx,
+                name: `${MONTHS_ES[mIdx].slice(0, 3)} ${String(y).slice(2)}`,
+                lvHours: mm.activeLVHours,
+                sdHours: mm.workedHoursSD,
+                festHours: mm.workedHoursFest,
+                vacationDays: mm.vacationDays,
+                gross: mm.salarioBruto,
+                net: mm.salarioNeto,
+                hasActivity
+            });
+        });
+
+        const totalExtraHours = extraNormalSum + sdHoursSum;
+        const label = config.annualMode === "custom" && ymList.length
+            ? `${ymList[0]} → ${ymList[ymList.length - 1]} (${activeMonths}/${ymList.length})`
+            : `${activeMonths} / 12 meses con datos`;
+
+        return {
+            year, ymList, label, activeMonths, grossSum, withheldSum, netSum,
+            lvHoursSum, sdHoursSum, festHoursSum, totalExtraHours, vacationDaysSum, vacationHoursLVSum,
+            lvRefHours, monthsSummary
+        };
+    }
+
+    function renderMonthSelectors() {
+        const selM = $("select-reg-month");
+        const selY = $("select-reg-year");
+        if (!selM.options.length) {
+            MONTHS_ES.forEach((name, idx) => {
+                const opt = document.createElement("option");
+                opt.value = String(idx);
+                opt.textContent = name;
+                selM.appendChild(opt);
+            });
+        }
+        selM.value = String(viewMonth);
+
+        const years = new Set([todayParts.year - 1, todayParts.year, todayParts.year + 1, viewYear]);
+        Object.keys(records).forEach(k => {
+            const p = parseDateKey(k);
+            if (p) years.add(p.year);
+        });
+        const sortedYears = [...years].sort((a, b) => a - b);
+        selY.innerHTML = "";
+        sortedYears.forEach(y => {
+            const opt = document.createElement("option");
+            opt.value = String(y);
+            opt.textContent = String(y);
+            selY.appendChild(opt);
+        });
+        selY.value = String(viewYear);
+    }
+
+    function renderCalendar() {
+        const grid = $("calendar-month");
+        grid.innerHTML = "";
+
+        DOW_ES.forEach((lbl, idx) => {
+            const el = document.createElement("div");
+            el.className = `cal-dow${idx >= 5 ? " weekend" : ""}`;
+            el.textContent = lbl;
+            grid.appendChild(el);
+        });
+
+        const firstDow = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const todayKey = getTodayKey();
+
+        for (let i = 0; i < firstDow; i++) {
+            const empty = document.createElement("div");
+            empty.className = "cal-empty";
+            grid.appendChild(empty);
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const key = toDateKey(viewYear, viewMonth, d);
+            const rec = normalizeRecord(records[key]);
+            const isWeekend = isWeekendKey(key);
+            const isHoliday = isHolidayKey(key);
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "cal-day";
+            if (isWeekend) btn.classList.add("weekend");
+            if (isHoliday) btn.classList.add("holiday");
+            if (rec?.type === "rest") btn.classList.add("rest-day");
+            if (rec?.type === "vacation") btn.classList.add("vacation-day");
+            if (key === todayKey) btn.classList.add("today");
+            if (editorOpen && key === selectedDateKey) btn.classList.add("selected");
+
+            let subText = isHoliday ? "F" : "";
+            if (rec?.type === "rest") subText = "D";
+            else if (rec?.type === "vacation") subText = "V";
+            else if (rec?.type === "work") subText = fmtHours(rec.hours).replace(" h", "h");
+
+            btn.innerHTML = `<span class="cal-day-num">${d}</span><span class="cal-day-hours">${subText}</span>`;
+            btn.addEventListener("click", () => openDayEditor(key));
+            grid.appendChild(btn);
+        }
+    }
+
+    function openDayEditor(key) {
+        const p = parseDateKey(key);
+        if (!p) return;
+        selectedDateKey = key;
+        viewYear = p.year;
+        viewMonth = p.month;
+        editorOpen = true;
+
+        renderMonthSelectors();
+        renderCalendar();
+
+        const panel = $("editor-dia-panel");
+        panel.classList.add("is-open");
+
+        const dateObj = new Date(p.year, p.month, p.day);
+        const formatted = dateObj.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+        $("editor-date-label").textContent = formatted;
+
+        const status = $("editor-status");
+        status.className = "editor-status";
+        const rec = normalizeRecord(records[key]);
+        if (!rec) {
+            status.textContent = isHolidayKey(key) ? "Festivo · Sin registro" : "Sin registro";
+            if (isHolidayKey(key)) status.classList.add("holiday");
+            $("input-hours").value = String(config.horasJornada).replace(".", ",");
+        } else if (rec.type === "rest") {
+            status.textContent = "Descanso (D)";
+            status.classList.add("rest");
+            $("input-hours").value = "0";
+        } else if (rec.type === "vacation") {
+            status.textContent = "Vacaciones (V)";
+            status.classList.add("vacation");
+            $("input-hours").value = "0";
+        } else {
+            status.textContent = `${fmtHours(rec.hours)} guardadas`;
+            status.classList.add("saved");
+            $("input-hours").value = String(rec.hours).replace(".", ",");
+        }
+    }
+
+    function closeDayEditor() {
+        editorOpen = false;
+        $("editor-dia-panel").classList.remove("is-open");
+        renderCalendar();
+    }
+
+    function stepHours(delta) {
+        const cur = Math.max(0, parseDecimal($("input-hours").value, 0));
+        const next = Math.max(0, Math.round((cur + delta) * 100) / 100);
+        $("input-hours").value = String(next).replace(".", ",");
+    }
+
+    function saveDayWork() {
+        if (!selectedDateKey) return;
+        const h = Math.max(0, Math.round(parseDecimal($("input-hours").value, 0) * 100) / 100);
+        records[selectedDateKey] = { type: "work", hours: h };
+        saveJson(STORAGE_KEY_RECORDS, records);
+        showToast(`Guardado ${selectedDateKey}: ${fmtHours(h)}`);
+        renderAll();
+        openDayEditor(selectedDateKey);
+    }
+
+    function setDaySpecial(type) {
+        if (!selectedDateKey) return;
+        records[selectedDateKey] = { type, hours: 0 };
+        saveJson(STORAGE_KEY_RECORDS, records);
+        showToast(`Marcado ${selectedDateKey} como ${type === "rest" ? "Descanso (D)" : "Vacaciones (V)"}`);
+        renderAll();
+        openDayEditor(selectedDateKey);
+    }
+
+    function deleteDayRecord(key = selectedDateKey) {
+        if (!key || !records[key]) return;
+        delete records[key];
+        saveJson(STORAGE_KEY_RECORDS, records);
+        showToast(`Borrado registro de ${key}`);
+        renderAll();
+        if (editorOpen && key === selectedDateKey) openDayEditor(key);
+    }
+
+    function renderStatsAndWeekly(mm) {
+        $("stat-laborables").textContent = fmtHours(mm.laborHoursLV);
+        $("stat-laborables-sub").textContent = mm.vacationHoursLV > 0
+            ? `${mm.laborDaysLV} días L-V · -${fmtHours(mm.vacationHoursLV)} V`
+            : `${mm.laborDaysLV} días L-V`;
+
+        $("stat-trabajadas").textContent = fmtHours(mm.workedHoursTotal);
+        $("stat-trabajadas-sub").textContent = `${fmtHours(mm.workedHoursSD)} S/D · ${mm.restDays} D · ${mm.vacationDays} V`;
+
+        $("stat-lv-activas").textContent = fmtHours(mm.activeLVHours);
+        $("stat-lv-activas-sub").textContent = `${mm.activeLVDays} días L–V (tope ${fmtHours(Math.max(0.5, parseDecimal(config.horasJornada, 8)))}, sin V/fest)`;
+
+        $("stat-extras").textContent = fmtHours(mm.totalExtraHours);
+        $("stat-extras-sub").textContent = `${fmtHours(mm.workedHoursFest)} · FESTIVOS`;
+
+        $("stat-bruto").textContent = fmtEuro(mm.brutoExtras);
+        $("stat-bruto-sub").textContent = `${config.tarifaExtra.toFixed(2).replace(".", ",")} €/h · FESTIVO ${config.tarifaFestivo.toFixed(2).replace(".", ",")} €/h`;
+
+        $("stat-neto").textContent = fmtEuro(mm.netoExtras);
+        $("stat-neto-sub").textContent = `Ret. ${fmtPct(mm.retExtrasPct)}`;
+
+        $("stat-salario-bruto").textContent = fmtEuro(mm.salarioBruto);
+        $("stat-salario-neto").textContent = fmtEuro(mm.salarioNeto);
+
+        const pct = mm.laborHoursLV > 0 ? Math.min(100, Math.round((mm.activeLVHours / mm.laborHoursLV) * 100)) : 0;
+        $("progress-sub").textContent = `${fmtHours(mm.activeLVHours)} / ${fmtHours(mm.laborHoursLV)}`;
+        $("progress-pct").textContent = `${pct}%`;
+        const bar = $("progress-bar");
+        bar.style.width = `${pct}%`;
+        bar.classList.toggle("done", mm.laborHoursLV > 0 && mm.activeLVHours >= mm.laborHoursLV);
+
+        const workedPctRaw = mm.laborHoursLV > 0 ? Math.round((mm.workedHoursTotal / mm.laborHoursLV) * 100) : 0;
+        const workedPctBar = Math.min(100, Math.max(0, workedPctRaw));
+        $("worked-progress-sub").textContent = `${fmtHours(mm.workedHoursTotal)} / ${fmtHours(mm.laborHoursLV)}`;
+        $("worked-progress-pct").textContent = `${workedPctRaw}%`;
+        const workedBar = $("worked-progress-bar");
+        workedBar.style.width = `${workedPctBar}%`;
+        workedBar.classList.toggle("extra", workedPctRaw > 100);
+        workedBar.classList.toggle("done", workedPctRaw <= 100);
+
+
+
+        const weeklyEl = $("weekly-summary");
+        weeklyEl.innerHTML = "";
+        mm.weeks.forEach(w => {
+            const item = document.createElement("div");
+            item.className = "week-item";
+            item.innerHTML = `<span class="week-label">${w.label}</span><span class="week-hours">${fmtHours(w.hours)}</span>`;
+            weeklyEl.appendChild(item);
+        });
+    }
+
+    function renderAnnual(ann) {
+        $("annual-meta").textContent = ann.label;
+        $("annual-gross").textContent = fmtEuro(ann.grossSum);
+        $("annual-withheld").textContent = fmtEuro(ann.withheldSum);
+        $("annual-net").textContent = fmtEuro(ann.netSum);
+        $("annual-total-hours").textContent = `${fmtHours(ann.lvHoursSum)} / ${fmtHours(ann.totalExtraHours)}`;
+        $("annual-extra-sub").textContent = `Extra: ${fmtHours(ann.totalExtraHours)} · Fest: ${fmtHours(ann.festHoursSum)} · Vac: ${ann.vacationDaysSum} V`;
+
+        const convenio = Math.max(1, parseDecimal(config.horasAnualesConvenio, 1778));
+        const lvRefHours = ann.lvRefHours;
+        const pct = Math.min(100, Math.round((lvRefHours / convenio) * 100));
+        $("annual-target-pct").textContent = `${pct}%`;
+        $("annual-target-diff").textContent = `${fmtHours(lvRefHours)} / ${fmtHours(convenio)}`;
+        const tBar = $("annual-target-bar");
+        tBar.style.width = `${pct}%`;
+        tBar.classList.toggle("done", lvRefHours >= convenio);
+    }
+
+    function renderHistory(mm) {
+        const tbody = $("history-tbody");
+        const empty = $("history-empty");
+        tbody.innerHTML = "";
+
+        const entries = [...mm.monthEntries].sort((a, b) => b.day - a.day);
+        $("history-count").textContent = `${entries.length} ${entries.length === 1 ? "registro" : "registros"}`;
+
+        if (!entries.length) {
+            empty.style.display = "block";
+            return;
+        }
+        empty.style.display = "none";
+
+        const jornada = Math.max(0.5, parseDecimal(config.horasJornada, 8));
+        entries.forEach(e => {
+            let badgeClass = "badge-normal";
+            let badgeText = "Normal";
+            if (e.type === "rest") { badgeClass = "badge-rest"; badgeText = "Descanso (D)"; }
+            else if (e.type === "vacation") { badgeClass = "badge-vacation"; badgeText = "Vacaciones (V)"; }
+            else if (e.isHoliday) { badgeClass = "badge-holiday"; badgeText = "Festivo"; }
+            else if (e.isWeekend || e.hours > jornada) { badgeClass = "badge-extra"; badgeText = e.isWeekend ? "Fin de semana" : "Extra"; }
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td style="font-family:var(--font-mono);">${e.key}</td>
+                <td style="font-family:var(--font-mono);font-weight:700;">${e.type === "work" ? fmtHours(e.hours) : "—"}</td>
+                <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+                <td style="text-align:right;">
+                    <div class="row-actions" style="justify-content:flex-end;">
+                        <button type="button" class="btn btn-secondary btn-sm" data-edit="${e.key}">Editar</button>
+                        <button type="button" class="btn btn-danger-soft btn-sm" data-del="${e.key}">Borrar</button>
+                    </div>
+                </td>
+            `;
+            tr.querySelector("[data-edit]").addEventListener("click", () => {
+                openDayEditor(e.key);
+                $("editor-dia-panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            });
+            tr.querySelector("[data-del]").addEventListener("click", () => deleteDayRecord(e.key));
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderAll() {
+        renderMonthSelectors();
+        renderCalendar();
+        const mm = computeMonthMetrics(viewYear, viewMonth);
+        renderStatsAndWeekly(mm);
+        renderAnnual(computeAnnualMetrics(viewYear));
+        renderHistory(mm);
+    }
+
+    function openConfirm(title, msg, onOk) {
+        $("confirm-title").textContent = title;
+        $("confirm-msg").textContent = msg;
+        confirmCallback = onOk;
+        $("modal-confirm").classList.add("is-open");
+    }
+    function closeConfirm() {
+        $("modal-confirm").classList.remove("is-open");
+        confirmCallback = null;
+    }
+
+    function renderPeriodControls() {
+        const mode = $("cfg-period-mode").value;
+        $("cfg-custom-months-wrap").style.display = mode === "custom" ? "block" : "none";
+
+        const yearSel = $("cfg-period-year");
+        const years = new Set([todayParts.year - 1, todayParts.year, todayParts.year + 1, viewYear]);
+        getAvailableYmKeys().forEach(ym => years.add(Number(ym.slice(0, 4))));
+        const sortedYears = [...years].sort((a, b) => a - b);
+        yearSel.innerHTML = "";
+        sortedYears.forEach(y => {
+            const opt = document.createElement("option");
+            opt.value = String(y);
+            opt.textContent = String(y);
+            yearSel.appendChild(opt);
+        });
+        yearSel.value = String(draftAnnualYear);
+
+        const yearMonths = Array.from({ length: 12 }, (_, m) => `${draftAnnualYear}-${pad2(m + 1)}`);
+        const extraYms = [...new Set([...getAvailableYmKeys(), ...draftCustomMonths])]
+            .filter(ym => !ym.startsWith(`${draftAnnualYear}-`))
+            .sort();
+        const allYms = [...yearMonths, ...extraYms];
+
+        if (draftCustomMonths.length) {
+            $("cfg-period-from").value = draftCustomMonths[0];
+            $("cfg-period-to").value = draftCustomMonths[draftCustomMonths.length - 1];
+        }
+
+        const tagsBox = $("cfg-period-months-tags");
+        tagsBox.innerHTML = "";
+        const activeSet = new Set(draftCustomMonths);
+        allYms.forEach(ym => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            const active = activeSet.has(ym);
+            const [yStr, mStr] = ym.split("-");
+            const mLabel = MONTHS_ES[Number(mStr) - 1]?.slice(0, 3) || mStr;
+            btn.className = "holiday-tag";
+            btn.style.background = active ? "var(--accent-soft)" : "var(--bg-card)";
+            btn.style.borderColor = active ? "#818cf8" : "var(--border-strong)";
+            btn.style.color = active ? "#e0e7ff" : "var(--text-muted)";
+            btn.textContent = active ? `✓ ${mLabel} ${yStr.slice(2)}` : `${mLabel} ${yStr.slice(2)}`;
+            btn.addEventListener("click", () => {
+                if (activeSet.has(ym)) activeSet.delete(ym);
+                else activeSet.add(ym);
+                draftCustomMonths = [...activeSet].sort();
+                renderPeriodControls();
+            });
+            tagsBox.appendChild(btn);
+        });
+    }
+
+    function openAjustes() {
+        draftHolidays = [...holidaysList];
+        draftAnnualMode = config.annualMode === "custom" ? "custom" : "year";
+        draftAnnualYear = viewYear;
+        draftCustomMonths = Array.isArray(config.annualCustomMonths) ? [...config.annualCustomMonths] : [];
+        $("cfg-period-mode").value = draftAnnualMode;
+        $("cfg-period-from").value = draftCustomMonths[0] || "";
+        $("cfg-period-to").value = draftCustomMonths[draftCustomMonths.length - 1] || "";
+        renderPeriodControls();
+        $("cfg-salario-base").value = String(config.salarioBase).replace(".", ",");
+        $("cfg-horas-jornada").value = String(config.horasJornada).replace(".", ",");
+        $("cfg-tarifa-extra").value = String(config.tarifaExtra).replace(".", ",");
+        $("cfg-tarifa-festivo").value = String(config.tarifaFestivo).replace(".", ",");
+        $("cfg-irpf").value = String(config.irpf).replace(".", ",");
+        $("cfg-ss").value = String(config.ss).replace(".", ",");
+        $("cfg-auto-sync-ret").checked = Boolean(config.autoSyncRetencionExtras);
+        $("cfg-retencion-extras").value = String(
+            config.autoSyncRetencionExtras ? (config.irpf + config.ss) : config.retencionExtras
+        ).replace(".", ",");
+        $("cfg-retencion-extras").readOnly = Boolean(config.autoSyncRetencionExtras);
+        $("cfg-horas-anuales").value = String(config.horasAnualesConvenio).replace(".", ",");
+        updateAjustesPreview();
+        renderDraftHolidays();
+        $("modal-ajustes").classList.add("is-open");
+    }
+
+    function updateAjustesPreview() {
+        const base = Math.max(0, parseDecimal($("cfg-salario-base").value, DEFAULT_CONFIG.salarioBase));
+        const irpf = Math.max(0, parseDecimal($("cfg-irpf").value, DEFAULT_CONFIG.irpf));
+        const ss = Math.max(0, parseDecimal($("cfg-ss").value, DEFAULT_CONFIG.ss));
+        const autoSync = $("cfg-auto-sync-ret").checked;
+        $("cfg-retencion-extras").readOnly = autoSync;
+        if (autoSync) {
+            $("cfg-retencion-extras").value = String(Math.round((irpf + ss) * 100) / 100).replace(".", ",");
+        }
+        const irpfAmt = base * (irpf / 100);
+        const ssAmt = base * (ss / 100);
+        $("prev-base").textContent = fmtEuro(base);
+        $("prev-irpf").textContent = fmtEuro(irpfAmt);
+        $("prev-ss").textContent = fmtEuro(ssAmt);
+        $("prev-neto-base").textContent = fmtEuro(base - irpfAmt - ssAmt);
+    }
+
+    function renderDraftHolidays() {
+        const box = $("holidays-tags");
+        box.innerHTML = "";
+        [...draftHolidays].sort().forEach(key => {
+            const tag = document.createElement("span");
+            tag.className = "holiday-tag";
+            tag.innerHTML = `${key} <button type="button" aria-label="Quitar ${key}">×</button>`;
+            tag.querySelector("button").addEventListener("click", () => {
+                draftHolidays = draftHolidays.filter(k => k !== key);
+                renderDraftHolidays();
+            });
+            box.appendChild(tag);
+        });
+    }
+
+    function saveAjustes() {
+        const irpf = Math.max(0, parseDecimal($("cfg-irpf").value, DEFAULT_CONFIG.irpf));
+        const ss = Math.max(0, parseDecimal($("cfg-ss").value, DEFAULT_CONFIG.ss));
+        const autoSync = $("cfg-auto-sync-ret").checked;
+
+        config = {
+            salarioBase: Math.max(0, parseDecimal($("cfg-salario-base").value, DEFAULT_CONFIG.salarioBase)),
+            horasJornada: Math.max(0.5, parseDecimal($("cfg-horas-jornada").value, DEFAULT_CONFIG.horasJornada)),
+            tarifaExtra: Math.max(0, parseDecimal($("cfg-tarifa-extra").value, DEFAULT_CONFIG.tarifaExtra)),
+            tarifaFestivo: Math.max(0, parseDecimal($("cfg-tarifa-festivo").value, DEFAULT_CONFIG.tarifaFestivo)),
+            irpf,
+            ss,
+            autoSyncRetencionExtras: autoSync,
+            retencionExtras: autoSync
+                ? Math.round((irpf + ss) * 100) / 100
+                : Math.max(0, parseDecimal($("cfg-retencion-extras").value, DEFAULT_CONFIG.retencionExtras)),
+            horasAnualesConvenio: Math.max(1, parseDecimal($("cfg-horas-anuales").value, DEFAULT_CONFIG.horasAnualesConvenio)),
+            annualMode: $("cfg-period-mode").value === "custom" ? "custom" : "year",
+            annualCustomMonths: [...new Set(draftCustomMonths.filter(ym => /^\d{4}-\d{2}$/.test(ym)))].sort()
+        };
+        viewYear = Number($("cfg-period-year").value) || viewYear;
+        holidaysList = [...new Set(draftHolidays.filter(k => parseDateKey(k)))].sort();
+        holidaysSet = new Set(holidaysList);
+
+        saveJson(STORAGE_KEY_CONFIG, config);
+        saveJson(STORAGE_KEY_HOLIDAYS, holidaysList);
+        $("modal-ajustes").classList.remove("is-open");
+        showToast("Ajustes guardados");
+        renderAll();
+    }
+
+    function exportCsv() {
+        const mm = computeMonthMetrics(viewYear, viewMonth);
+        const lines = ["fecha,tipo,horas,es_fin_de_semana,es_festivo"];
+        [...mm.monthEntries].sort((a, b) => a.day - b.day).forEach(e => {
+            lines.push(`${e.key},${e.type},${e.hours},${e.isWeekend ? 1 : 0},${e.isHoliday ? 1 : 0}`);
+        });
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `control-horas-${viewYear}-${pad2(viewMonth + 1)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("CSV exportado");
+    }
+
+    function exportJson() {
+        const payload = { version: 1, exportedAt: new Date().toISOString(), config, holidays: holidaysList, records };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `control-horas-backup-${getTodayKey()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("JSON exportado");
+    }
+
+    function parseTxtLines(rawText) {
+        const lines = String(rawText || "").split(/\r?\n/);
+        const parsed = {};
+        const warnings = [];
+        const months = new Set();
+        let validCount = 0;
+
+        lines.forEach((line, i) => {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith("#")) return;
+            const mIso = /^(\d{4}-\d{2}-\d{2})\s*[:;,\t\s]\s*(.+)$/.exec(trimmed);
+            const mEur = /^(\d{2})\/(\d{2})\/(\d{4})\s*[:;,\t\s]\s*(.+)$/.exec(trimmed);
+            let key = null;
+            let valRaw = "";
+            if (mIso) { key = mIso[1]; valRaw = mIso[2].trim(); }
+            else if (mEur) { key = `${mEur[3]}-${mEur[2]}-${mEur[1]}`; valRaw = mEur[4].trim(); }
+
+            if (!key || !parseDateKey(key)) {
+                warnings.push(`Línea ${i + 1}: formato de fecha no válido`);
+                return;
+            }
+            const upper = valRaw.toUpperCase();
+            if (upper === "D" || upper === "DESCANSO") {
+                parsed[key] = { type: "rest", hours: 0 };
+            } else if (upper === "V" || upper === "VACACIONES") {
+                parsed[key] = { type: "vacation", hours: 0 };
+            } else {
+                const h = parseDecimal(valRaw.replace(/h$/i, ""), NaN);
+                if (!Number.isFinite(h) || h < 0) {
+                    warnings.push(`Línea ${i + 1}: valor no válido (${valRaw})`);
+                    return;
+                }
+                parsed[key] = { type: "work", hours: Math.round(h * 100) / 100 };
+            }
+            validCount++;
+            months.add(key.slice(0, 7));
+        });
+
+        return { parsed, warnings, validCount, months: [...months].sort() };
+    }
+
+    function updateTxtPreview() {
+        const res = parseTxtLines($("txt-import-input").value);
+        $("txt-preview-count").textContent = `${res.validCount} ${res.validCount === 1 ? "línea válida" : "líneas válidas"}`;
+        $("txt-preview-months").textContent = res.months.length ? `Meses: ${res.months.join(", ")}` : "";
+        const warnEl = $("txt-warnings");
+        if (res.warnings.length) {
+            warnEl.style.display = "block";
+            warnEl.textContent = res.warnings.slice(0, 12).join(" · ");
+        } else {
+            warnEl.style.display = "none";
+        }
+        return res;
+    }
+
+    // Event bindings
+    $("btn-export-csv-top").addEventListener("click", exportCsv);
+    $("btn-export-csv").addEventListener("click", exportCsv);
+    $("btn-export-json").addEventListener("click", exportJson);
+    $("btn-ajustes").addEventListener("click", openAjustes);
+    $("btn-close-ajustes").addEventListener("click", () => $("modal-ajustes").classList.remove("is-open"));
+    $("cfg-period-mode").addEventListener("change", renderPeriodControls);
+    $("cfg-period-year").addEventListener("change", e => {
+        draftAnnualYear = Number(e.target.value) || viewYear;
+        renderPeriodControls();
+    });
+    $("btn-period-year-all").addEventListener("click", () => {
+        $("cfg-period-mode").value = "custom";
+        draftCustomMonths = Array.from({ length: 12 }, (_, m) => `${draftAnnualYear}-${pad2(m + 1)}`);
+        renderPeriodControls();
+    });
+    $("cfg-period-from").addEventListener("change", () => {
+        const f = $("cfg-period-from").value;
+        const t = $("cfg-period-to").value || f;
+        if (f && t) {
+            draftCustomMonths = [...new Set([...draftCustomMonths, ...expandYmRange(f, t)])].sort();
+            renderPeriodControls();
+        }
+    });
+    $("cfg-period-to").addEventListener("change", () => {
+        const f = $("cfg-period-from").value || $("cfg-period-to").value;
+        const t = $("cfg-period-to").value;
+        if (f && t) {
+            draftCustomMonths = [...new Set([...draftCustomMonths, ...expandYmRange(f, t)])].sort();
+            renderPeriodControls();
+        }
+    });
+    $("btn-period-12m").addEventListener("click", () => {
+        const now = new Date();
+        const endYm = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+        const start = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+        const startYm = `${start.getFullYear()}-${pad2(start.getMonth() + 1)}`;
+        $("cfg-period-mode").value = "custom";
+        $("cfg-period-from").value = startYm;
+        $("cfg-period-to").value = endYm;
+        draftCustomMonths = expandYmRange(startYm, endYm);
+        renderPeriodControls();
+    });
+    $("btn-period-clear").addEventListener("click", () => {
+        draftCustomMonths = [];
+        $("cfg-period-from").value = "";
+        $("cfg-period-to").value = "";
+        renderPeriodControls();
+    });
+    $("btn-save-ajustes").addEventListener("click", saveAjustes);
+    $("btn-sync-ret-extras").addEventListener("click", () => {
+        const irpf = Math.max(0, parseDecimal($("cfg-irpf").value, DEFAULT_CONFIG.irpf));
+        const ss = Math.max(0, parseDecimal($("cfg-ss").value, DEFAULT_CONFIG.ss));
+        $("cfg-auto-sync-ret").checked = false;
+        $("cfg-retencion-extras").readOnly = false;
+        $("cfg-retencion-extras").value = String(Math.round((irpf + ss) * 100) / 100).replace(".", ",");
+        updateAjustesPreview();
+    });
+    ["cfg-salario-base", "cfg-irpf", "cfg-ss", "cfg-auto-sync-ret"].forEach(id => {
+        $(id).addEventListener("input", updateAjustesPreview);
+        $(id).addEventListener("change", updateAjustesPreview);
+    });
+    $("btn-add-holiday").addEventListener("click", () => {
+        const val = $("input-new-holiday").value;
+        if (!val || !parseDateKey(val)) return;
+        if (!draftHolidays.includes(val)) draftHolidays.push(val);
+        renderDraftHolidays();
+    });
+    $("btn-load-default-holidays").addEventListener("click", () => {
+        draftHolidays = [...new Set([...draftHolidays, ...DEFAULT_HOLIDAYS])].sort();
+        renderDraftHolidays();
+    });
+    $("btn-reset-defaults").addEventListener("click", () => {
+        config = { ...DEFAULT_CONFIG };
+        draftHolidays = [...DEFAULT_HOLIDAYS];
+        openAjustes();
+    });
+
+    $("btn-hoy").addEventListener("click", () => openDayEditor(getTodayKey()));
+    $("btn-ayer").addEventListener("click", () => openDayEditor(getYesterdayKey()));
+    $("btn-reg-prev").addEventListener("click", () => {
+        viewMonth--;
+        if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+        renderAll();
+    });
+    $("btn-reg-next").addEventListener("click", () => {
+        viewMonth++;
+        if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+        renderAll();
+    });
+    $("select-reg-month").addEventListener("change", e => { viewMonth = Number(e.target.value); renderAll(); });
+    $("select-reg-year").addEventListener("change", e => { viewYear = Number(e.target.value); renderAll(); });
+
+    $("btn-step-minus").addEventListener("click", () => stepHours(-0.5));
+    $("btn-step-plus").addEventListener("click", () => stepHours(0.5));
+    $("btn-save-day").addEventListener("click", saveDayWork);
+    $("btn-rest-day").addEventListener("click", () => setDaySpecial("rest"));
+    $("btn-vacation-day").addEventListener("click", () => setDaySpecial("vacation"));
+    $("btn-delete-day").addEventListener("click", () => deleteDayRecord(selectedDateKey));
+    $("btn-close-editor").addEventListener("click", closeDayEditor);
+
+    function parseImportedRecordValue(val) {
+        if (val == null) return null;
+        if (typeof val === "number") {
+            return Number.isFinite(val) && val >= 0
+                ? { type: "work", hours: Math.round(val * 100) / 100 }
+                : null;
+        }
+        if (typeof val === "string") {
+            const up = val.trim().toUpperCase();
+            if (up === "D" || up === "DESCANSO" || up === "REST") return { type: "rest", hours: 0 };
+            if (up === "V" || up === "VACACIONES" || up === "VACATION") return { type: "vacation", hours: 0 };
+            const n = parseDecimal(up.replace(/H$/, ""), NaN);
+            return Number.isFinite(n) && n >= 0
+                ? { type: "work", hours: Math.round(n * 100) / 100 }
+                : null;
+        }
+        if (typeof val === "object") {
+            const t = String(val.type ?? val.tipo ?? "").trim().toLowerCase();
+            if (t === "rest" || t === "d" || t === "descanso") return { type: "rest", hours: 0 };
+            if (t === "vacation" || t === "v" || t === "vacaciones") return { type: "vacation", hours: 0 };
+            const hRaw = val.hours ?? val.horas ?? val.h ?? val.value;
+            const n = parseDecimal(hRaw, NaN);
+            if (Number.isFinite(n) && n >= 0) {
+                return { type: "work", hours: Math.round(n * 100) / 100 };
+            }
+        }
+        return null;
+    }
+
+    function normalizeImportedDateKey(rawKey) {
+        const s = String(rawKey || "").trim();
+        if (parseDateKey(s)) return s;
+        const mEur = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+        if (mEur) {
+            const k = `${mEur[3]}-${mEur[2]}-${mEur[1]}`;
+            return parseDateKey(k) ? k : null;
+        }
+        return null;
+    }
+
+    $("input-import-json").addEventListener("change", e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const rawText = String(reader.result || "{}").replace(/^\uFEFF/, "");
+                const data = JSON.parse(rawText);
+                let importedCount = 0;
+
+                const recSource = data && typeof data === "object"
+                    ? (data.records ?? data.entries ?? data.registros ?? data.data ?? data.days ?? (Array.isArray(data) ? data : null))
+                    : null;
+
+                const nextRecords = {};
+                if (Array.isArray(recSource)) {
+                    recSource.forEach(item => {
+                        if (!item || typeof item !== "object") return;
+                        const k = normalizeImportedDateKey(item.date ?? item.fecha ?? item.key ?? item.day);
+                        const rec = parseImportedRecordValue(item);
+                        if (k && rec) { nextRecords[k] = rec; importedCount++; }
+                    });
+                } else if (recSource && typeof recSource === "object") {
+                    Object.entries(recSource).forEach(([rk, rv]) => {
+                        const k = normalizeImportedDateKey(rk);
+                        const rec = parseImportedRecordValue(rv);
+                        if (k && rec) { nextRecords[k] = rec; importedCount++; }
+                    });
+                } else if (data && typeof data === "object") {
+                    Object.entries(data).forEach(([rk, rv]) => {
+                        const k = normalizeImportedDateKey(rk);
+                        const rec = parseImportedRecordValue(rv);
+                        if (k && rec) { nextRecords[k] = rec; importedCount++; }
+                    });
+                }
+
+                if (importedCount > 0) {
+                    records = { ...records, ...nextRecords };
+                    saveJson(STORAGE_KEY_RECORDS, records);
+                }
+
+                const cfgSource = data?.config ?? data?.settings ?? data?.ajustes;
+                let updatedCfg = false;
+                if (cfgSource && typeof cfgSource === "object") {
+                    const mappedCfg = {};
+                    if (cfgSource.salarioBase != null || cfgSource.baseSalaryGross != null) {
+                        mappedCfg.salarioBase = parseDecimal(cfgSource.salarioBase ?? cfgSource.baseSalaryGross, config.salarioBase);
+                    }
+                    if (cfgSource.horasJornada != null || cfgSource.dailyHours != null) {
+                        mappedCfg.horasJornada = parseDecimal(cfgSource.horasJornada ?? cfgSource.dailyHours, config.horasJornada);
+                    }
+                    if (cfgSource.tarifaExtra != null || cfgSource.overtimeRate != null) {
+                        mappedCfg.tarifaExtra = parseDecimal(cfgSource.tarifaExtra ?? cfgSource.overtimeRate, config.tarifaExtra);
+                    }
+                    if (cfgSource.tarifaFestivo != null || cfgSource.holidayRate != null) {
+                        mappedCfg.tarifaFestivo = parseDecimal(cfgSource.tarifaFestivo ?? cfgSource.holidayRate, config.tarifaFestivo);
+                    }
+                    if (cfgSource.irpf != null) {
+                        mappedCfg.irpf = parseDecimal(cfgSource.irpf, config.irpf);
+                    }
+                    if (cfgSource.ss != null) {
+                        mappedCfg.ss = parseDecimal(cfgSource.ss, config.ss);
+                    }
+                    if (cfgSource.retencionExtras != null) {
+                        mappedCfg.retencionExtras = parseDecimal(cfgSource.retencionExtras, config.retencionExtras);
+                    }
+                    if (typeof cfgSource.autoSyncRetencionExtras === "boolean") {
+                        mappedCfg.autoSyncRetencionExtras = cfgSource.autoSyncRetencionExtras;
+                    }
+                    if (cfgSource.horasAnualesConvenio != null || cfgSource.annualTargetHours != null) {
+                        mappedCfg.horasAnualesConvenio = parseDecimal(cfgSource.horasAnualesConvenio ?? cfgSource.annualTargetHours, config.horasAnualesConvenio);
+                    }
+                    if (cfgSource.annualMode === "year" || cfgSource.annualMode === "custom") {
+                        mappedCfg.annualMode = cfgSource.annualMode;
+                    }
+                    if (Array.isArray(cfgSource.annualCustomMonths)) {
+                        mappedCfg.annualCustomMonths = cfgSource.annualCustomMonths.filter(ym => /^\d{4}-\d{2}$/.test(String(ym))).sort();
+                    }
+                    config = { ...config, ...mappedCfg };
+                    saveJson(STORAGE_KEY_CONFIG, config);
+                    updatedCfg = true;
+                }
+
+                const holSource = data?.holidays ?? data?.festivos ?? data?.settings?.holidaysAll ?? data?.config?.holidaysAll;
+                let updatedHol = false;
+                if (Array.isArray(holSource)) {
+                    const cleanHols = holSource.map(normalizeImportedDateKey).filter(Boolean);
+                    holidaysList = [...new Set([...holidaysList, ...cleanHols])].sort();
+                    holidaysSet = new Set(holidaysList);
+                    saveJson(STORAGE_KEY_HOLIDAYS, holidaysList);
+                    updatedHol = true;
+                }
+
+                if (importedCount === 0 && !updatedCfg && !updatedHol) {
+                    showToast("No se encontraron registros compatibles en el JSON", "err");
+                } else {
+                    const importedDates = Object.keys(nextRecords).sort();
+                    if (importedDates.length) {
+                        const first = parseDateKey(importedDates[importedDates.length - 1]);
+                        if (first) { viewYear = first.year; viewMonth = first.month; }
+                    }
+                    showToast(`JSON importado: ${importedCount} registros`);
+                }
+                renderAll();
+            } catch {
+                showToast("Archivo JSON no válido", "err");
+            }
+            e.target.value = "";
+        };
+        reader.readAsText(file);
+    });
+
+    $("btn-open-import-txt").addEventListener("click", () => {
+        updateTxtPreview();
+        $("modal-import-txt").classList.add("is-open");
+    });
+    $("btn-close-import-txt").addEventListener("click", () => $("modal-import-txt").classList.remove("is-open"));
+    $("txt-import-input").addEventListener("input", updateTxtPreview);
+    $("btn-apply-import-txt").addEventListener("click", () => {
+        const res = updateTxtPreview();
+        if (!res.validCount) { showToast("No hay líneas válidas para importar", "err"); return; }
+        records = { ...records, ...res.parsed };
+        saveJson(STORAGE_KEY_RECORDS, records);
+        $("modal-import-txt").classList.remove("is-open");
+        showToast(`Importados ${res.validCount} registros`);
+        renderAll();
+    });
+
+    $("btn-reset-month").addEventListener("click", () => {
+        openConfirm(
+            "Resetear mes",
+            `¿Borrar todos los registros de ${MONTHS_ES[viewMonth]} ${viewYear}?`,
+            () => {
+                const prefix = `${viewYear}-${pad2(viewMonth + 1)}-`;
+                Object.keys(records).forEach(k => { if (k.startsWith(prefix)) delete records[k]; });
+                saveJson(STORAGE_KEY_RECORDS, records);
+                showToast("Mes reseteado");
+                renderAll();
+            }
+        );
+    });
+
+    $("btn-confirm-cancel").addEventListener("click", closeConfirm);
+    $("btn-confirm-ok").addEventListener("click", () => {
+        const fn = confirmCallback;
+        closeConfirm();
+        if (typeof fn === "function") fn();
+    });
+
+    renderAll();
+})();
+</script>
+</body>
+</html>
